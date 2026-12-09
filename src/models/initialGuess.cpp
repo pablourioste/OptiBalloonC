@@ -4,6 +4,8 @@
 #include <cmath>
 #include <iomanip>
 #include <limits>
+#include <optional>
+#include <queue>
 #include <sstream>
 
 #include "balloon/models/dynamicsBalloon.hpp"
@@ -205,6 +207,131 @@ InitialGuess linearGuess(const Ctx& c, const std::string& why) {
     return g;
 }
 
+
+// ── Graph search (Dijkstra) over (position cell, altitude level) ────────────────
+// A balloon moves only through the wind of its current altitude, so the "motion
+// primitives" are: hold the altitude for τ seconds (drift = W(h)·τ) or move one level
+// up / down at the cruise climb rate (drift = ∫W dt along the transit). The cost is the
+// α-blend of time and energy used by the layer search, so it is consistent with it.
+// Moves that enter a hard NFZ (plus a margin that absorbs the cell size) are discarded.
+// This is the balloon counterpart of OptiFlightC's Hybrid A*: it finds MULTI-layer
+// routes (staircases through a maze of NFZ) that the 2-layer search cannot represent.
+struct GNode {
+    double x, y, t, E, cost;
+    int level, parent;
+    Segment seg;
+};
+
+bool graphSchedule(const Ctx& c, const std::vector<double>& H, double v, double T_rng, double E_rng,
+                   std::vector<Segment>& out, double& cell_out, int& expanded) {
+    const auto& rq = c.rq;
+    const double D = std::hypot(rq.xf - rq.x0, rq.yf - rq.y0);
+    const double cell = std::max(300.0, D / 45.0);
+    cell_out = cell;
+    const double pad = 0.6 * D + 5.0 * cell;
+    const double xmin = std::min(rq.x0, rq.xf) - pad, ymin = std::min(rq.y0, rq.yf) - pad;
+    const double xmax = std::max(rq.x0, rq.xf) + pad, ymax = std::max(rq.y0, rq.yf) + pad;
+    const int nx = static_cast<int>(std::ceil((xmax - xmin) / cell)) + 1;
+    const int ny = static_cast<int>(std::ceil((ymax - ymin) / cell)) + 1;
+
+    // Altitude levels: 500 m grid of H plus the start (and fixed final) altitude.
+    std::vector<double> L;
+    for (double h : H) {
+        const double q = h / 500.0;
+        if (std::abs(q - std::round(q)) < 1e-9) L.push_back(h);
+    }
+    L.push_back(rq.h0);
+    if (rq.hf) L.push_back(*rq.hf);
+    std::sort(L.begin(), L.end());
+    L.erase(std::unique(L.begin(), L.end(), [](double a, double b) { return std::abs(a - b) < 1.0; }), L.end());
+    const int nl = static_cast<int>(L.size());
+    auto levelOf = [&](double h) {
+        int best = 0;
+        for (int i = 1; i < nl; ++i) if (std::abs(L[i] - h) < std::abs(L[best] - h)) best = i;
+        return best;
+    };
+    const int l0 = levelOf(rq.h0);
+    const int lf = rq.hf ? levelOf(*rq.hf) : -1;
+
+    const double buf = rq.nfz_buffer_m + 0.35 * cell;
+    auto clear = [&](double x, double y, double h) {
+        if (!rq.nfz || !rq.nfz_defs) return true;
+        const auto& hss = rq.nfz->getHalfSpaces();
+        for (size_t j = 0; j < hss.size(); ++j) {
+            if ((*rq.nfz_defs)[j].strictness < 1.0) continue;
+            double m = -kInfD;
+            for (const auto& q : hss[j]) m = std::max(m, q.nx * x + q.ny * y + q.nz * (-h) - q.d);
+            if (m < buf) return false;
+        }
+        return true;
+    };
+    auto key = [&](double x, double y, int l) {
+        const int ix = static_cast<int>((x - xmin) / cell), iy = static_cast<int>((y - ymin) / cell);
+        if (ix < 0 || iy < 0 || ix >= nx || iy >= ny) return -1L;
+        return (static_cast<long>(ix) * ny + iy) * nl + l;
+    };
+    const double e_hold = c.b.p_avionics_kw + c.b.c1_pump_kj_per_m * c.b.eps_vz_mps;
+    auto cost = [&](double T, double E) { return (1.0 - rq.alpha) * T / T_rng + rq.alpha * E / E_rng; };
+
+    std::vector<GNode> nodes;
+    std::vector<double> best(static_cast<size_t>(nx) * ny * nl, kInfD);
+    using QE = std::pair<double, int>;
+    std::priority_queue<QE, std::vector<QE>, std::greater<QE>> pq;
+    nodes.push_back({rq.x0, rq.y0, 0.0, 0.0, 0.0, l0, -1, {0, 0, 0}});
+    best[key(rq.x0, rq.y0, l0)] = 0.0;
+    pq.push({0.0, 0});
+    const long goal_ix = static_cast<long>((rq.xf - xmin) / cell), goal_iy = static_cast<long>((rq.yf - ymin) / cell);
+
+    int goal = -1;
+    expanded = 0;
+    while (!pq.empty() && expanded < 1500000) {
+        const auto [cst, id] = pq.top();
+        pq.pop();
+        const GNode n = nodes[id];
+        const long k = key(n.x, n.y, n.level);
+        if (cst > best[k] + 1e-12) continue;
+        ++expanded;
+        const long ix = static_cast<long>((n.x - xmin) / cell), iy = static_cast<long>((n.y - ymin) / cell);
+        if (ix == goal_ix && iy == goal_iy && (lf < 0 || n.level == lf)) { goal = id; break; }
+
+        auto push = [&](double dx, double dy, double dur, double dE, int level, const Segment& sg) {
+            const double nxp = n.x + dx, nyp = n.y + dy;
+            const long kk = key(nxp, nyp, level);
+            if (kk < 0) return;
+            for (int i = 1; i <= 4; ++i) {   // sample the move for NFZ clearance
+                const double f = i / 4.0;
+                if (!clear(n.x + f * dx, n.y + f * dy, sg.h0 + f * (sg.h1 - sg.h0))) return;
+            }
+            const double t = n.t + dur, E = n.E + dE, cc = cost(t, E);
+            if (cc >= best[kk]) return;
+            best[kk] = cc;
+            nodes.push_back({nxp, nyp, t, E, cc, level, id, sg});
+            pq.push({cc, static_cast<int>(nodes.size()) - 1});
+        };
+        // hold the level
+        {
+            const Vec3 w = W(c, L[n.level]);
+            const double tau = std::clamp(cell / std::max(std::hypot(w.x, w.y), 1e-3), 120.0, 1500.0);
+            push(w.x * tau, w.y * tau, tau, e_hold * tau, n.level, {tau, L[n.level], L[n.level]});
+        }
+        // one level up / down
+        for (int dl : {-1, 1}) {
+            const int l2 = n.level + dl;
+            if (l2 < 0 || l2 >= nl) continue;
+            double dx, dy, dur;
+            transitDrift(c, L[n.level], L[l2], v, dx, dy, dur);
+            const double dh = std::abs(L[l2] - L[n.level]);
+            push(dx, dy, dur, e_hold * dur + (c.b.c1_pump_kj_per_m + c.b.c2_pump_kj_s_per_m2 * v) * dh, l2,
+                 {dur, L[n.level], L[l2]});
+        }
+    }
+    if (goal < 0) return false;
+    out.clear();
+    for (int i = goal; i > 0; i = nodes[i].parent) out.push_back(nodes[i].seg);
+    std::reverse(out.begin(), out.end());
+    return !out.empty();
+}
+
 } // namespace
 
 double vzCap(const BalloonModel& b) {
@@ -253,8 +380,35 @@ InitialGuess buildInitialGuess(const BalloonModel& b, const WindProfile& wind, c
         for (double hb : H)
             if (std::abs(ha - hb) > 1.0) consider(ha, hb);
     }
-    if (cands.empty() || !std::isfinite(T_min) || !std::isfinite(E_min))
+    // Graph-search fallback (multi-layer routes through NFZ mazes) with references from the layer search
+    // when available (they are NFZ-free utopia values), else from the graph route itself.
+    auto graphGuess = [&](const std::string& why, double T_rng, double E_rng) -> std::optional<InitialGuess> {
+        std::vector<Segment> seg;
+        double cell = 0;
+        int expanded = 0;
+        if (!graphSchedule(c, H, v_fast, T_rng, E_rng, seg, cell, expanded)) return std::nullopt;
+        double T = 0;
+        for (const auto& sg : seg) T += sg.dur;
+        InitialGuess g = sampleSchedule(c, seg, T);
+        g.from_layer_search = true;
+        std::ostringstream o;
+        o << std::fixed << std::setprecision(0) << "graph: Dijkstra route of " << seg.size() << " moves (cell " << cell
+          << " m, " << expanded << " states, est. T=" << T << " s, E=" << g.E.back() - rq.E0 << " kJ) [" << why << "]";
+        g.description = o.str();
+        return g;
+    };
+    const bool layer_stats_ok = !cands.empty() && std::isfinite(T_min) && std::isfinite(E_min);
+    if (!layer_stats_ok || rq.cfg.strategy == "graph") {
+        const double Tr = layer_stats_ok ? std::max(T_at_Emin - T_min, 0.1 * T_min) : 1.0e4;
+        const double Er = layer_stats_ok ? std::max(E_at_Tmin - E_min, 0.1 * E_min) : 1.0e4;
+        if (auto g = graphGuess(layer_stats_ok ? "strategy = graph" : "layer search found no schedule reaching B", Tr, Er)) {
+            g->T_ref = Tr;  g->E_ref = Er;
+            g->T_utopia = layer_stats_ok ? T_min : g->tf;
+            g->E_utopia = layer_stats_ok ? E_min : std::max(1.0, g->E.back() - rq.E0);
+            return *g;
+        }
         return linearGuess(c, "layer search found no schedule reaching B");
+    }
 
     // Range (utopia–nadir) normalisation of the weighted sum: α then spreads evenly
     // along the Pareto front instead of being dominated by the objective with the
@@ -274,6 +428,11 @@ InitialGuess buildInitialGuess(const BalloonModel& b, const WindProfile& wind, c
         g.description = cands[i].c.label + (i ? " [" + std::to_string(i) + " better schedules crossed a hard NFZ]" : "");
         g.from_layer_search = true;
         return g;
+    }
+    if (auto gg = graphGuess("every 2-layer schedule crosses a hard NFZ", T_rng, E_rng)) {
+        gg->T_ref = T_rng;  gg->E_ref = E_rng;
+        gg->T_utopia = T_min;  gg->E_utopia = E_min;
+        return *gg;
     }
     InitialGuess g = sampleSchedule(c, cands.front().c.seg, cands.front().c.T);
     g.T_ref = T_rng;  g.E_ref = E_rng;

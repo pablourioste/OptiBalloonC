@@ -1,0 +1,88 @@
+{
+  "case_name": "04_climb_and_descend",
+  "description": "Caso didactico: B esta 60 km al Este. A 17 km el viento al Este es debil (3 m/s); a 20.5-21.5 km hay una capa rapida (25 m/s). Altitud final = inicial (17 km): con alpha=0 conviene SUBIR a la capa rapida, cruzar y BAJAR; con alpha=1 compensa quedarse abajo porque subir y bajar cuesta mucha energia de bomba.",
+  "model_name": "loon_superpressure",
+  "N": 80,
+  "control_time_fuel": 0.0,
+  "beta_control": 0.5,
+  "beta_state": 0.0,
+  "boundaries": {
+    "start": {
+      "coord": {
+        "lat": 41.4,
+        "lon": 2.16,
+        "alt": 17000.0
+      }
+    },
+    "end": {
+      "coord": {
+        "lat": 41.397747353638,
+        "lon": 2.88,
+        "alt": 17000.0
+      }
+    }
+  },
+  "atmospheric_wind": [
+    {
+      "alt": 16000.0,
+      "wind_speed": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 18000.0,
+      "wind_speed": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 19500.0,
+      "wind_speed": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 20500.0,
+      "wind_speed": [
+        0.0,
+        25.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 21500.0,
+      "wind_speed": [
+        0.0,
+        25.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 22500.0,
+      "wind_speed": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 25000.0,
+      "wind_speed": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    }
+  ],
+  "constraints_def": {
+    "intermediate_points": [],
+    "NFZ": [],
+    "Geo": []
+  }
+}

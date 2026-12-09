@@ -614,6 +614,23 @@ def have_plotly() -> bool:
         return False
 
 
+def open_in_browser(path: Path) -> None:
+    """Open a result file. Under WSL there is usually no Linux browser: use the Windows one."""
+    import shutil
+    import subprocess
+    import webbrowser
+    in_wsl = "microsoft" in Path("/proc/version").read_text().lower() if Path("/proc/version").exists() else False
+    if in_wsl and shutil.which("wslpath"):
+        win = subprocess.run(["wslpath", "-w", str(path)], capture_output=True, text=True).stdout.strip()
+        # explorer.exe returns exit code 1 even on success, so the code is ignored
+        for opener in (["wslview", str(path)], ["explorer.exe", win], ["cmd.exe", "/c", "start", "", win]):
+            if shutil.which(opener[0]):
+                subprocess.run(opener, check=False)
+                return
+    if not webbrowser.open(path.as_uri()):
+        print(f"[viz] no browser found; open this file manually: {path}", file=sys.stderr)
+
+
 def have_matplotlib() -> bool:
     try:
         import matplotlib  # noqa: F401
@@ -661,8 +678,7 @@ def main(argv=None) -> int:
         out = (plotly_single if backend == "plotly" else mpl_single)(run, a.color, out)
     print(f"[viz] {out}")
     if a.show:
-        import webbrowser
-        webbrowser.open(Path(out).resolve().as_uri())
+        open_in_browser(Path(out).resolve())
     return 0
 
 

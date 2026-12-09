@@ -19,6 +19,11 @@
 //      wind (sub-stepped), the small residual drift is distributed linearly in
 //      time so x(t_f) = B exactly, and E(t) is integrated from Ė.
 //
+//  Graph fallback. When no 2-layer schedule clears the hard NFZs (a maze that needs
+//  a staircase of 3+ layers) — or with strategy = "graph" — a Dijkstra search over
+//  (position cell, altitude level) with "hold" / "one level up/down" moves, discarding
+//  moves that enter an NFZ, gives a multi-layer route (balloon analogue of Hybrid A*).
+//
 //  "linear" strategy: straight line A→B at the start altitude (the classic
 //  cold start; may land in a poor local minimum when no single layer points
 //  to B — see docs/3.initial_guess.md).

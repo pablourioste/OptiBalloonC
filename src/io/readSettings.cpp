@@ -109,8 +109,9 @@ Settings readSettings(const std::string& path, bool verbose) {
         get(g, "strategy", s.initial_guess.strategy);
         get(g, "altitude_step_m", s.initial_guess.altitude_step_m);
         get(g, "substeps_per_node", s.initial_guess.substeps_per_node);
-        if (s.initial_guess.strategy != "layer_mix" && s.initial_guess.strategy != "linear")
-            throw std::runtime_error("settings: initial_guess.strategy must be \"layer_mix\" or \"linear\"");
+        if (s.initial_guess.strategy != "layer_mix" && s.initial_guess.strategy != "graph" &&
+            s.initial_guess.strategy != "linear")
+            throw std::runtime_error("settings: initial_guess.strategy must be \"layer_mix\", \"graph\" or \"linear\"");
     }
 
     if (j.contains("checks")) {

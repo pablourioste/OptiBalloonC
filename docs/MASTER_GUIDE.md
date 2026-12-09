@@ -56,7 +56,9 @@ OptiBalloonC/
 │   ├── settings.json               # IPOPT, penalizaciones, buffers, initial guess, checks
 │   ├── 01_wind_shear_basic.json    # A→B con dos capas útiles (Este a 18 km, Norte a 21 km)
 │   ├── 02_pareto_time_energy.json  # capa lenta pero directa a 19,5 km vs. capas rápidas → frente de Pareto
-│   └── 03_nfz_avoidance_3d.json    # caso 01 + NFZ prismática 15–23,5 km en la esquina de la ruta
+│   ├── 03_nfz_avoidance_3d.json    # caso 01 + NFZ prismática 15–23,5 km en la esquina de la ruta
+│   ├── 04_climb_and_descend.json   # didáctico: subir a la capa rápida y volver a bajar (altitud final = inicial)
+│   └── 05_nfz_maze_ascent.json     # laberinto de 4 NFZ en un vuelo ascendente (guess por grafo)
 ├── data/
 │   └── loon_superpressure.json     # modelo del globo (envolvente, coeficientes de energía, δ del viento)
 ├── include/
@@ -104,13 +106,14 @@ OptiBalloonC/
 │   ├── models/{balloonModel,initialGuess,windParametrization,geodetic}.cpp
 │   ├── constraints/{polyGrid,polyUtils,waypointUtils}.cpp
 │   └── io/{readInput,readSettings,checkInput,outputWriter}.cpp
-├── tests/                          # ejecutable ./build/tests (16 tests, framework mínimo propio)
+├── tests/                          # ejecutable ./build/tests (18 tests, framework mínimo propio)
 │   ├── testFramework.hpp           # OB_TEST, OB_CHECK, OB_CHECK_NEAR, repoPath
 │   ├── testHelpers.hpp             # loadMission(): mismos pasos que main()
 │   ├── test_models.cpp             # Fase 1: ISA, perfil de viento AD, modelo, cono de vientos
 │   ├── test_derivatives.cpp        # Fase 2: checkJacobian = 0, LagrangianHessian::check = 0, sparse == dense
-│   └── test_scenarios.cpp          # Fase 4: los 3 escenarios resueltos de punta a punta
+│   └── test_scenarios.cpp          # Fase 4: los 5 escenarios resueltos de punta a punta
 ├── scripts/run_pareto.sh           # barrido de α sobre un caso → results/<caso>_a<α>/
+├── scripts/make_maze_case.py       # genera cases/05_nfz_maze_ascent.json (muros en km locales → lat/lon)
 ├── viz/
 │   ├── plot_balloon_3d.py          # visualizador 3D (plotly → HTML; matplotlib → PNG de respaldo)
 │   └── requirements.txt
@@ -544,7 +547,7 @@ Con la tabla de §3.4 se ve que las iteraciones con Hessiana exacta son casi con
 
 | Documento | Contenido |
 |---|---|
-| [0.examples.md](0.examples.md) | Los 3 escenarios: comandos, métricas reales e interpretación física. |
+| [0.examples.md](0.examples.md) | Los 5 escenarios: comandos, métricas reales e interpretación física. |
 | [1.input_output.md](1.input_output.md) | Esquema de `input.json`, `data/*.json`, `trajectory.json` y `trajectory.csv`. |
 | [2.use_cases.md](2.use_cases.md) | Formulación matemática del OCP y comparación con UC-OP-UF-07. |
 | [3.initial_guess.md](3.initial_guess.md) | Búsqueda de capas `layer_mix`, por qué no Hybrid A\* y mínimos locales. |

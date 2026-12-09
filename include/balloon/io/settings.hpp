@@ -70,7 +70,7 @@ struct ConstraintSettings {
 };
 
 struct InitialGuessSettings {
-    std::string strategy          = "layer_mix";   // "layer_mix" | "linear"
+    std::string strategy          = "layer_mix";   // "layer_mix" | "graph" | "linear"
     double      altitude_step_m   = 250.0;         // altitude grid of the layer search
     int         substeps_per_node = 20;            // forward-integration sub-steps per interval
 };

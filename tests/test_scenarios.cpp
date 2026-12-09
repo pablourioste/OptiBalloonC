@@ -9,6 +9,8 @@
 //    03_nfz_avoidance_3d      hard NFZ respected (clearance ≥ buffer − tol) and
 //                             the route goes NORTH before crossing the NFZ's
 //                             longitude band (layer order swapped w.r.t. 01).
+//    04_climb_and_descend     α=0 climbs to the fast layer and comes back down; α=1 stays low.
+//    05_nfz_maze_ascent       4 NFZ prisms on an ascending staircase: needs the graph guess.
 //  Each run goes through balloonDirectOCP(), exactly what main() does.
 // ─────────────────────────────────────────────────────────────────────────────
 #include <cmath>
@@ -99,4 +101,32 @@ OB_TEST(scenarios, case03_nfz_avoidance_3d) {
         }
     }
     OB_CHECK(in_band > 0);
+}
+
+OB_TEST(scenarios, case04_climb_and_descend) {
+    const BalloonRun fast = runCase("04_climb_and_descend.json", 0.0);
+    const BalloonRun cheap = runCase("04_climb_and_descend.json", 1.0);
+    checkSucceeded(fast);
+    checkSucceeded(cheap);
+    // min time: climbs into the 20.5-21.5 km layer and returns to 17 km (final altitude is fixed)
+    OB_CHECK(fast.summary.alt_max_m > 20000.0);
+    OB_CHECK_NEAR(fast.nodes.back().alt_m, 17000.0, 1.0);
+    OB_CHECK(fast.summary.tf_s < 8000.0);
+    // min energy: climbing and descending costs far more than drifting slowly at 17 km
+    OB_CHECK(cheap.summary.alt_max_m < 17100.0);
+    OB_CHECK(cheap.summary.tf_s > 2.5 * fast.summary.tf_s);
+    OB_CHECK(fast.summary.E_f_kj > 4.0 * cheap.summary.E_f_kj);
+}
+
+OB_TEST(scenarios, case05_nfz_maze_ascent) {
+    auto m = obtest::loadMission("05_nfz_maze_ascent.json");
+    OB_CHECK(m->in.NFZs.size() == 4);
+    const double buffer = m->settings.constraints.nfz_avoidance_buffer_m;
+    const BalloonRun r = runCase("05_nfz_maze_ascent.json");
+    checkSucceeded(r);
+    OB_CHECK(r.summary.iterations < 100);
+    OB_CHECK(r.summary.initial_guess.rfind("graph:", 0) == 0);   // 2-layer search cannot solve this maze
+    OB_CHECK(r.summary.nfz_min_clearance_m >= buffer - 5.0);
+    OB_CHECK_NEAR(r.nodes.front().alt_m, 16500.0, 1e-3);
+    OB_CHECK_NEAR(r.nodes.back().alt_m, 22500.0, 1.0);
 }

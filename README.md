@@ -27,6 +27,8 @@ La arquitectura replica la de **OptiFlightC** (optimizador de trayectorias de ae
 | `01_wind_shear_basic`: combinar la capa Este (18 km) con la capa Norte (21 km) | Solve_Succeeded | 28 | 0,04 s | 1,81 h | 4719 kJ |
 | `02_pareto_time_energy`: α = 0 / 0,5 / 1 | Solve_Succeeded | 12 / 10 / 5 | ≤ 0,02 s | 1,63 / 1,89 / 3,34 h | 6445 / 3406 / 1083 kJ |
 | `03_nfz_avoidance_3d`: rodear una NFZ invirtiendo el orden de las capas | Solve_Succeeded | 29 | 0,05 s | 1,99 h | 8987 kJ |
+| `04_climb_and_descend`: subir a la capa rápida y volver a bajar (α = 0) / quedarse abajo (α = 1) | Solve_Succeeded | 13 / 5 | ≤ 0,02 s | 1,76 / 5,6 h | 11 221 / 1806 kJ |
+| `05_nfz_maze_ascent`: laberinto de 4 NFZ en un vuelo ascendente de 16,5 a 22,5 km | Solve_Succeeded | 41 | 0,08 s | 4,64 h | 16 773 kJ |
 
 Con la Hessiana exacta, el número de iteraciones apenas depende de N: en el caso 01, N = 40 → 320 da 21–31 iteraciones. L-BFGS necesita entre 4 y 5 veces más iteraciones.
 
@@ -38,7 +40,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j && ./bu
 python3 -m venv .venv && .venv/bin/pip install -q -r viz/requirements.txt && .venv/bin/python viz/plot_balloon_3d.py results/case01 --show
 ```
 
-1. Compila y pasa los 16 tests (modelos, derivadas y escenarios).
+1. Compila y pasa los 18 tests (modelos, derivadas y escenarios).
 2. Resuelve el caso 01. Escribe `results/case01/trajectory.json` y `trajectory.csv`.
 3. Genera `results/case01/trajectory_3d.html`: trayectoria 3D, capas de viento, NFZ, h(t), ḣ(t), E(t) y vista en planta.
 
@@ -49,7 +51,7 @@ Requisitos: compilador C++17, CMake, pkg-config, IPOPT, qhull y CppAD (las misma
 | Documento | Contenido |
 |---|---|
 | **[docs/MASTER_GUIDE.md](docs/MASTER_GUIDE.md)** | **Manual Maestro**: mapa del repositorio y correspondencia con OptiFlightC, recorrido de `main()` a IPOPT, recetas para editar el código, experimentos para una charla y diagnóstico de problemas. |
-| [docs/0.examples.md](docs/0.examples.md) | Los 3 escenarios con comandos, métricas reales e interpretación física. |
+| [docs/0.examples.md](docs/0.examples.md) | Los 5 escenarios con comandos, métricas reales e interpretación física. |
 | [docs/1.input_output.md](docs/1.input_output.md) | Esquema de `input.json`, `data/*.json`, `trajectory.json` y `trajectory.csv`. |
 | [docs/2.use_cases.md](docs/2.use_cases.md) | Formulación matemática del OCP y comparación con UC-OP-UF-07. |
 | [docs/3.initial_guess.md](docs/3.initial_guess.md) | *Initial guess* por búsqueda de capas; por qué no se usa Hybrid A\*. |
