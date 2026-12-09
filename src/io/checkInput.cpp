@@ -52,13 +52,26 @@ InputCheck checkInput(const InputData& in, const BalloonModel& b, int N) {
     int inside = 0;
     for (const auto& p : in.wind.points())
         if (p.altitude_m >= b.alt_min_m && p.altitude_m <= b.alt_max_m) ++inside;
-    if (in.wind.size() <= 1) err("atmospheric_wind is empty: a balloon without wind cannot move horizontally");
+    for (const auto& f : in.wind.features()) {
+        if (!(f.sigma_h > 0.0)) err("wind_features: thickness_m must be > 0");
+        if (f.kind == WindFeature::Kind::Vortex && (!(f.radius_m > 0.0) || !std::isfinite(f.peak_mps)))
+            err("wind_features: a vortex needs radius_m > 0 and a finite peak_speed_mps");
+        if (f.kind == WindFeature::Kind::Gaussian && !(f.sigma_xy_m > 0.0)) err("wind_features: sigma_m must be > 0");
+        if (f.h0 < b.alt_min_m - 3.0 * f.sigma_h || f.h0 > b.alt_max_m + 3.0 * f.sigma_h)
+            warn("a wind feature sits (3 sigma_h) outside the balloon envelope: it has no effect");
+    }
+    if (in.wind.size() <= 1 && !in.wind.hasFeatures())
+        err("atmospheric_wind is empty: a balloon without wind cannot move horizontally");
     else if (inside == 0)
         warn("no wind sample inside [alt_min_m, alt_max_m]: the wind there is an interpolation between far samples");
 
     // Reachability: A→B inside the cone of reachable winds.
     const double dx = in.end.coord_ned.x - in.start.coord_ned.x, dy = in.end.coord_ned.y - in.start.coord_ned.y;
-    if (std::hypot(dx, dy) > 1.0 && in.wind.size() > 1 &&
+    // The cone test only knows the 1-D profile: with 3-D features the wind also depends on the position,
+    // so reachability cannot be decided from it and the check is skipped.
+    if (in.wind.hasFeatures())
+        warn("3-D wind features present: the A->B reachability cone check (1-D profile) is skipped");
+    else if (std::hypot(dx, dy) > 1.0 && in.wind.size() > 1 &&
         !directionInWindCone(in.wind, b.alt_min_m, b.alt_max_m, dx, dy)) {
         err("target direction A->B is NOT inside the cone of the winds available in [alt_min_m, alt_max_m]: "
             "no altitude schedule can reach B (Infeasible_Problem_Detected guaranteed)");

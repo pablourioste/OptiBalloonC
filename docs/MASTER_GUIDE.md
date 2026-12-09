@@ -58,7 +58,8 @@ OptiBalloonC/
 │   ├── 02_pareto_time_energy.json  # capa lenta pero directa a 19,5 km vs. capas rápidas → frente de Pareto
 │   ├── 03_nfz_avoidance_3d.json    # caso 01 + NFZ prismática 15–23,5 km en la esquina de la ruta
 │   ├── 04_climb_and_descend.json   # didáctico: subir a la capa rápida y volver a bajar (altitud final = inicial)
-│   └── 05_nfz_maze_ascent.json     # laberinto de 4 NFZ en un vuelo ascendente (guess por grafo)
+│   ├── 05_nfz_maze_ascent.json     # laberinto de 4 NFZ en un vuelo ascendente (guess por grafo)
+│   └── 06_vortex_gyre_3d.json      # viento 3D: giro ciclónico entre A y B (wind_features), el globo lo rodea en U
 ├── data/
 │   └── loon_superpressure.json     # modelo del globo (envolvente, coeficientes de energía, δ del viento)
 ├── include/
@@ -106,14 +107,15 @@ OptiBalloonC/
 │   ├── models/{balloonModel,initialGuess,windParametrization,geodetic}.cpp
 │   ├── constraints/{polyGrid,polyUtils,waypointUtils}.cpp
 │   └── io/{readInput,readSettings,checkInput,outputWriter}.cpp
-├── tests/                          # ejecutable ./build/tests (18 tests, framework mínimo propio)
+├── tests/                          # ejecutable ./build/tests (23 tests, framework mínimo propio)
 │   ├── testFramework.hpp           # OB_TEST, OB_CHECK, OB_CHECK_NEAR, repoPath
 │   ├── testHelpers.hpp             # loadMission(): mismos pasos que main()
 │   ├── test_models.cpp             # Fase 1: ISA, perfil de viento AD, modelo, cono de vientos
 │   ├── test_derivatives.cpp        # Fase 2: checkJacobian = 0, LagrangianHessian::check = 0, sparse == dense
-│   └── test_scenarios.cpp          # Fase 4: los 5 escenarios resueltos de punta a punta
+│   └── test_scenarios.cpp          # Fase 4: los 6 escenarios resueltos de punta a punta
 ├── scripts/run_pareto.sh           # barrido de α sobre un caso → results/<caso>_a<α>/
 ├── scripts/make_maze_case.py       # genera cases/05_nfz_maze_ascent.json (muros en km locales → lat/lon)
+├── scripts/make_vortex_case.py     # genera cases/06_vortex_gyre_3d.json (B y el centro del giro en NED exacto)
 ├── viz/
 │   ├── plot_balloon_3d.py          # visualizador 3D (plotly → HTML; matplotlib → PNG de respaldo)
 │   └── requirements.txt
@@ -152,7 +154,7 @@ Leyenda: **=** copiado literalmente (solo se cambian `MMS::` → `OB::` y las ru
 | `src/use_cases/{analytic,dubins,orbit,usecase5}`, `useCase7single.cpp`, `*_FC.cpp` | — | ✗ | Sin equivalente: el globo tiene un único caso de uso. |
 | `include/mms/solver.hpp`, `src/solver/solver.cpp` | `include/balloon/solver.hpp`, `src/solver/solver.cpp` | ≈ | Se quitan los parámetros `InputData`/`N` y las sobrecargas globales. `SolverOutcome` añade `solve_time_s` y `objective`. Opciones IPOPT y variables `MMS_*` sin cambios. |
 | `include/mms/status/*`, `src/postprocessing/*` | `src/io/outputWriter.cpp` (`RunSummary`) | ★ | El sistema de *status* multimódulo se reduce a un resumen JSON por ejecución. |
-| `src/main.cpp` | `src/main.cpp` | ≈ | Misma CLI (`--input_path`, `--output_dir`, `--verbose`) más `--N`, `--hessian` y `--alpha`. |
+| `src/main.cpp` | `src/main.cpp` | ≈ | Misma CLI (`--input_path`, `--output_dir`, `--verbose`) más `--N`, `--hessian`, `--alpha` y `--no_wind_features`. |
 | `tests/main_tests.cpp`, `ad_microbench*.cpp`, scripts Python | `tests/test_{models,derivatives,scenarios}.cpp` | ★ | Batería mínima por fases con su propio *framework*, sin dependencias externas. |
 | `viewer/` (servidor web) | `viz/plot_balloon_3d.py` | ★ | HTML autocontenido con plotly; no necesita servidor. |
 
@@ -547,7 +549,7 @@ Con la tabla de §3.4 se ve que las iteraciones con Hessiana exacta son casi con
 
 | Documento | Contenido |
 |---|---|
-| [0.examples.md](0.examples.md) | Los 5 escenarios: comandos, métricas reales e interpretación física. |
+| [0.examples.md](0.examples.md) | Los 6 escenarios: comandos, métricas reales e interpretación física. |
 | [1.input_output.md](1.input_output.md) | Esquema de `input.json`, `data/*.json`, `trajectory.json` y `trajectory.csv`. |
 | [2.use_cases.md](2.use_cases.md) | Formulación matemática del OCP y comparación con UC-OP-UF-07. |
 | [3.initial_guess.md](3.initial_guess.md) | Búsqueda de capas `layer_mix`, por qué no Hybrid A\* y mínimos locales. |

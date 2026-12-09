@@ -1,0 +1,92 @@
+{
+  "case_name": "06_vortex_gyre_3d",
+  "description": "Viento 3-D: fondo debil del Este (2-4 m/s, 1-D) + un giro ciclonico (antihorario) de R=30 km y V=25 m/s a 21 km centrado entre A y B. En su flanco SUR el viento sopla al Este a ~20 m/s: la ruta rapida no es la recta, sino subir al giro, rodear su flanco sur (arco en U) y bajar en B. Compara con --no_wind_features (solo el fondo 1-D).",
+  "model_name": "loon_superpressure",
+  "N": 120,
+  "control_time_fuel": 0.0,
+  "beta_control": 0.5,
+  "beta_state": 0.0,
+  "boundaries": {
+    "start": {
+      "coord": {
+        "lat": 41.4,
+        "lon": 2.16,
+        "alt": 17000.0
+      }
+    },
+    "end": {
+      "coord": {
+        "lat": 41.396044266621,
+        "lon": 3.114104519399,
+        "alt": 17000.0
+      }
+    }
+  },
+  "atmospheric_wind": [
+    {
+      "alt": 16000.0,
+      "wind_speed": [
+        0.0,
+        2.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 17000.0,
+      "wind_speed": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 19000.0,
+      "wind_speed": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 21000.0,
+      "wind_speed": [
+        0.0,
+        4.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 22500.0,
+      "wind_speed": [
+        0.0,
+        4.0,
+        0.0
+      ]
+    },
+    {
+      "alt": 25000.0,
+      "wind_speed": [
+        0.0,
+        3.0,
+        0.0
+      ]
+    }
+  ],
+  "wind_features": [
+    {
+      "type": "vortex",
+      "lat": 41.399011073358,
+      "lon": 2.637057417774,
+      "alt": 21000.0,
+      "thickness_m": 1500.0,
+      "radius_m": 30000.0,
+      "peak_speed_mps": 25.0,
+      "rotation": "ccw"
+    }
+  ],
+  "constraints_def": {
+    "intermediate_points": [],
+    "NFZ": [],
+    "Geo": []
+  }
+}

@@ -44,7 +44,7 @@ struct DynJacBalloon {
 
     // z_scale / u_scale: VarSpace scales of the state / control blocks (residuals
     // are divided by z_scale, as DynamicsBlock::eval does). tf_scale: scale of tf.
-    void build(const BalloonModel& balloon, const std::vector<WindDataPoint>& wind_pts,
+    void build(const BalloonModel& balloon, const WindProfile& wind_pts,
                const std::vector<double>& z_scale, const std::vector<double>& u_scale,
                int N_nodes, double tf_scale,
                std::vector<int> z_columns, std::vector<int> u_columns, int tf_column) {

@@ -199,13 +199,13 @@ BalloonOCP::BalloonOCP(const BalloonModel& balloon, const InputData& in, const S
     // Collocation defects: residual from dynBalloon_t<double>, derivatives from the CppAD tape.
     const std::vector<int> z_cols{idx_.x, idx_.y, idx_.z, idx_.E};
     const std::vector<int> u_cols{idx_.vz};
-    dyn_jac_.build(b_, in.wind.points(), {S_xy, S_xy, S_z, S_E}, {S_vz}, N, S_tf, z_cols, u_cols, idx_.tf);
+    dyn_jac_.build(b_, in.wind, {S_xy, S_xy, S_z, S_E}, {S_vz}, N, S_tf, z_cols, u_cols, idx_.tf);
     auto& dyn = cs_.add<ocp::DynamicsBlock>(
         vs_, grid_, z_cols, u_cols,
         [this](const std::vector<double>& zk, const std::vector<double>& zk1,
                const std::vector<double>& uk, const std::vector<double>& uk1, double dt) {
-            const auto fk  = dynBalloon_t<double>(zk,  uk,  b_, in_.wind.points());
-            const auto fk1 = dynBalloon_t<double>(zk1, uk1, b_, in_.wind.points());
+            const auto fk  = dynBalloon_t<double>(zk,  uk,  b_, in_.wind);
+            const auto fk1 = dynBalloon_t<double>(zk1, uk1, b_, in_.wind);
             std::vector<double> pred(kNz);
             for (int i = 0; i < kNz; ++i) pred[i] = zk[i] + 0.5 * dt * (fk[i] + fk1[i]);
             return pred;
@@ -260,7 +260,7 @@ std::vector<TrajectoryNode> BalloonOCP::trajectory(const std::vector<double>& xs
         n.alt_m = -n.z;
         n.E_kj  = xr[idx_.E + k];
         n.vz_cmd = xr[idx_.vz + k];
-        const Vec3 w = in_.wind.consultateWindAtAltitude(n.alt_m);
+        const Vec3 w = in_.wind.at(n.x, n.y, n.alt_m);
         n.wx = w.x; n.wy = w.y; n.wz = w.z;
         n.ground_speed = std::hypot(w.x, w.y);
         n.power_kw = balloonPower_t(n.vz_cmd, b_);

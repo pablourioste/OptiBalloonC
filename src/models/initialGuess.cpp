@@ -33,6 +33,9 @@ struct Ctx {
 
 Vec3 W(const Ctx& c, double h) { return c.wind.consultateWindAtAltitude(h); }
 
+// Wind at a position (3-D features included).
+Vec3 Wxy(const Ctx& c, double x, double y, double h) { return c.wind.at(x, y, h); }
+
 // ∫ W dt over a transit from ha to hb at |v| = v (Simpson, 16 panels).
 void transitDrift(const Ctx& c, double ha, double hb, double v, double& dx, double& dy, double& dur) {
     dx = dy = 0.0;
@@ -48,6 +51,28 @@ void transitDrift(const Ctx& c, double ha, double hb, double v, double& dx, doub
     }
     dx *= dur / (3.0 * M);
     dy *= dur / (3.0 * M);
+}
+
+// Position-aware transit from (x, y): Heun steps that follow the drift through the 3-D field.
+// Without features the wind depends on h only and this is the Simpson rule above (same results as before).
+void transitDriftXY(const Ctx& c, double x, double y, double ha, double hb, double v,
+                    double& dx, double& dy, double& dur) {
+    if (!c.wind.hasFeatures()) { transitDrift(c, ha, hb, v, dx, dy, dur); return; }
+    dur = std::abs(hb - ha) / v;
+    dx = dy = 0.0;
+    if (dur < 1e-9) return;
+    const int M = 16;
+    const double dt = dur / M;
+    double px = x, py = y;
+    for (int i = 0; i < M; ++i) {
+        const double h0 = ha + (hb - ha) * i / M, h1 = ha + (hb - ha) * (i + 1) / M;
+        const Vec3 w0 = Wxy(c, px, py, h0);
+        const Vec3 w1 = Wxy(c, px + w0.x * dt, py + w0.y * dt, h1);
+        px += 0.5 * (w0.x + w1.x) * dt;
+        py += 0.5 * (w0.y + w1.y) * dt;
+    }
+    dx = px - x;
+    dy = py - y;
 }
 
 double energyOf(const BalloonModel& b, double T, double climb_m, double v) {
@@ -153,7 +178,8 @@ InitialGuess sampleSchedule(const Ctx& c, const std::vector<Segment>& seg, doubl
         for (int s = 0; s < sub; ++s) {
             double hm, vzm;
             scheduleAt(seg, tk + (s + 0.5) * dt, hm, vzm);
-            const Vec3 w = W(c, hm);
+            Vec3 w = Wxy(c, x, y, hm);
+            if (c.wind.hasFeatures()) w = Wxy(c, x + 0.5 * w.x * dt, y + 0.5 * w.y * dt, hm);   // midpoint (RK2)
             x += w.x * dt;
             y += w.y * dt;
             E += balloonPower_t(vzm, c.b) * dt;
@@ -222,13 +248,14 @@ struct GNode {
     Segment seg;
 };
 
-bool graphSchedule(const Ctx& c, const std::vector<double>& H, double v, double T_rng, double E_rng,
-                   std::vector<Segment>& out, double& cell_out, int& expanded) {
+bool graphSchedule(const Ctx& c, const std::vector<double>& H, double v, double alpha, double T_rng, double E_rng,
+                   std::vector<Segment>& out, double& cell_out, int& expanded,
+                   double* T_route = nullptr, double* E_route = nullptr) {
     const auto& rq = c.rq;
     const double D = std::hypot(rq.xf - rq.x0, rq.yf - rq.y0);
     const double cell = std::max(300.0, D / 45.0);
     cell_out = cell;
-    const double pad = 0.6 * D + 5.0 * cell;
+    const double pad = (c.wind.hasFeatures() ? 1.0 : 0.6) * D + 5.0 * cell;   // gyres need room to swing out
     const double xmin = std::min(rq.x0, rq.xf) - pad, ymin = std::min(rq.y0, rq.yf) - pad;
     const double xmax = std::max(rq.x0, rq.xf) + pad, ymax = std::max(rq.y0, rq.yf) + pad;
     const int nx = static_cast<int>(std::ceil((xmax - xmin) / cell)) + 1;
@@ -271,7 +298,7 @@ bool graphSchedule(const Ctx& c, const std::vector<double>& H, double v, double 
         return (static_cast<long>(ix) * ny + iy) * nl + l;
     };
     const double e_hold = c.b.p_avionics_kw + c.b.c1_pump_kj_per_m * c.b.eps_vz_mps;
-    auto cost = [&](double T, double E) { return (1.0 - rq.alpha) * T / T_rng + rq.alpha * E / E_rng; };
+    auto cost = [&](double T, double E) { return (1.0 - alpha) * T / T_rng + alpha * E / E_rng; };
 
     std::vector<GNode> nodes;
     std::vector<double> best(static_cast<size_t>(nx) * ny * nl, kInfD);
@@ -308,24 +335,31 @@ bool graphSchedule(const Ctx& c, const std::vector<double>& H, double v, double 
             nodes.push_back({nxp, nyp, t, E, cc, level, id, sg});
             pq.push({cc, static_cast<int>(nodes.size()) - 1});
         };
-        // hold the level
+        // hold the level (3-D wind: Heun step through the field, the wind depends on the position)
         {
-            const Vec3 w = W(c, L[n.level]);
+            const Vec3 w = Wxy(c, n.x, n.y, L[n.level]);
             const double tau = std::clamp(cell / std::max(std::hypot(w.x, w.y), 1e-3), 120.0, 1500.0);
-            push(w.x * tau, w.y * tau, tau, e_hold * tau, n.level, {tau, L[n.level], L[n.level]});
+            Vec3 wm = w;
+            if (c.wind.hasFeatures()) {
+                const Vec3 w1 = Wxy(c, n.x + w.x * tau, n.y + w.y * tau, L[n.level]);
+                wm = Vec3{0.5 * (w.x + w1.x), 0.5 * (w.y + w1.y), 0.0};
+            }
+            push(wm.x * tau, wm.y * tau, tau, e_hold * tau, n.level, {tau, L[n.level], L[n.level]});
         }
         // one level up / down
         for (int dl : {-1, 1}) {
             const int l2 = n.level + dl;
             if (l2 < 0 || l2 >= nl) continue;
             double dx, dy, dur;
-            transitDrift(c, L[n.level], L[l2], v, dx, dy, dur);
+            transitDriftXY(c, n.x, n.y, L[n.level], L[l2], v, dx, dy, dur);
             const double dh = std::abs(L[l2] - L[n.level]);
             push(dx, dy, dur, e_hold * dur + (c.b.c1_pump_kj_per_m + c.b.c2_pump_kj_s_per_m2 * v) * dh, l2,
                  {dur, L[n.level], L[l2]});
         }
     }
     if (goal < 0) return false;
+    if (T_route) *T_route = nodes[goal].t;
+    if (E_route) *E_route = nodes[goal].E;
     out.clear();
     for (int i = goal; i > 0; i = nodes[i].parent) out.push_back(nodes[i].seg);
     std::reverse(out.begin(), out.end());
@@ -364,6 +398,39 @@ InitialGuess buildInitialGuess(const BalloonModel& b, const WindProfile& wind, c
         ? std::clamp(std::sqrt(b.p_avionics_kw / b.c2_pump_kj_s_per_m2), 0.05, v_fast) : v_fast;
     const double v_sel = (1.0 - rq.alpha) * v_fast + rq.alpha * v_cheap;
 
+    // 3-D wind features: the 2-layer search assumes the wind depends on h only, so it does not apply. The
+    // position-aware graph search replaces it, and gives the utopia–nadir references itself by solving the
+    // two extreme problems (fastest route, cheapest route).
+    if (wind.hasFeatures()) {
+        std::vector<Segment> sF, sC, sA;
+        double cell = 0, Tf = 0, Ef = 0, Tc = 0, Ec = 0;
+        int exF = 0, exC = 0, exA = 0;
+        if (!graphSchedule(c, H, v_fast, 0.0, 1.0, 1.0, sF, cell, exF, &Tf, &Ef))
+            return linearGuess(c, "3-D wind: the graph search found no route to B");
+        const bool okC = graphSchedule(c, H, v_cheap, 1.0, 1.0, 1.0, sC, cell, exC, &Tc, &Ec) ||
+                         graphSchedule(c, H, v_fast, 1.0, 1.0, 1.0, sC, cell, exC, &Tc, &Ec);
+        if (!okC) { Tc = 3.0 * Tf; Ec = Ef; }
+        const double T_rng = std::max(Tc - Tf, 0.1 * Tf), E_rng = std::max(Ef - Ec, 0.1 * std::max(Ec, 1.0));
+        const std::vector<Segment>* seg = &sF;
+        int ex = exF;
+        if (rq.alpha >= 1.0 - 1e-12 && okC) { seg = &sC; ex = exC; }
+        else if (rq.alpha > 1e-12) {
+            if (graphSchedule(c, H, v_fast, rq.alpha, T_rng, E_rng, sA, cell, exA)) { seg = &sA; ex = exA; }
+        }
+        double T = 0;
+        for (const auto& sg : *seg) T += sg.dur;
+        InitialGuess g = sampleSchedule(c, *seg, T);
+        g.from_layer_search = true;
+        g.T_ref = T_rng;  g.E_ref = E_rng;
+        g.T_utopia = Tf;  g.E_utopia = std::max(1.0, Ec);
+        std::ostringstream o;
+        o << std::fixed << std::setprecision(0) << "graph: Dijkstra route of " << seg->size() << " moves through the 3-D wind field ("
+          << wind.features().size() << " feature" << (wind.features().size() > 1 ? "s" : "") << ", cell " << cell << " m, " << ex
+          << " states, est. T=" << T << " s, E=" << g.E.back() - rq.E0 << " kJ) [T_min=" << Tf << " s, T(E_min)=" << Tc << " s]";
+        g.description = o.str();
+        return g;
+    }
+
     // Utopia point (T_min, E_min) and nadir point (T of the cheapest schedule,
     // E of the fastest one) over every candidate geometry.
     struct Scored { Candidate c; double score; };
@@ -386,7 +453,7 @@ InitialGuess buildInitialGuess(const BalloonModel& b, const WindProfile& wind, c
         std::vector<Segment> seg;
         double cell = 0;
         int expanded = 0;
-        if (!graphSchedule(c, H, v_fast, T_rng, E_rng, seg, cell, expanded)) return std::nullopt;
+        if (!graphSchedule(c, H, v_fast, rq.alpha, T_rng, E_rng, seg, cell, expanded)) return std::nullopt;
         double T = 0;
         for (const auto& sg : seg) T += sg.dur;
         InitialGuess g = sampleSchedule(c, seg, T);

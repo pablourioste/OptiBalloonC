@@ -97,6 +97,39 @@ void readInput(const std::string& path, InputData& in) {
     }
     in.wind.build(pts);   // sorted, de-duplicated, ground anchor (0 m → 0 m/s) added
 
+    // 4b. Optional 3-D wind features (localised vortices / jets on top of the profile):
+    //   { "type": "vortex",   "lat", "lon", "alt", "thickness_m", "radius_m", "peak_speed_mps", "rotation": "ccw"|"cw" }
+    //   { "type": "gaussian", "lat", "lon", "alt", "thickness_m", "sigma_m",  "wind_speed": [W_N, W_E, W_D] }
+    std::vector<WindFeature> feats;
+    if (j.contains("wind_features") && j["wind_features"].is_array()) {
+        for (const auto& fj : j["wind_features"]) {
+            WindFeature f;
+            const std::string type = fj.value("type", std::string("vortex"));
+            f.lat     = fj.at("lat").get<double>();
+            f.lon     = fj.at("lon").get<double>();
+            f.h0      = fj.at("alt").get<double>();
+            f.sigma_h = fj.value("thickness_m", 1000.0);
+            if (type == "vortex") {
+                f.kind     = WindFeature::Kind::Vortex;
+                f.radius_m = fj.at("radius_m").get<double>();
+                f.peak_mps = fj.at("peak_speed_mps").get<double>();
+                const std::string rot = fj.value("rotation", std::string("ccw"));
+                if (rot != "ccw" && rot != "cw") throw std::runtime_error("wind_features: rotation must be \"ccw\" or \"cw\"");
+                f.sense = rot == "ccw" ? +1 : -1;
+            } else if (type == "gaussian") {
+                f.kind       = WindFeature::Kind::Gaussian;
+                f.sigma_xy_m = fj.at("sigma_m").get<double>();
+                const auto& w = fj.at("wind_speed");
+                if (!w.is_array() || w.size() < 3) throw std::runtime_error("wind_features: wind_speed must be [W_N, W_E, W_D]");
+                f.amp = {w[0].get<double>(), w[1].get<double>(), w[2].get<double>()};
+            } else {
+                throw std::runtime_error("wind_features: unknown type \"" + type + "\" (vortex | gaussian)");
+            }
+            feats.push_back(f);
+        }
+    }
+    in.wind.setFeatures(std::move(feats));
+
     // 5. Constraints: intermediate points, NFZ, Geo (same keys as OptiFlightC)
     if (j.contains("constraints_def")) {
         const auto& c = j["constraints_def"];
@@ -139,6 +172,11 @@ void transformInputDataToNed(InputData& in, bool verbose) {
     convert(in.NFZs);
     convert(in.GEO);
 
+    for (auto& f : in.wind.mutableFeatures()) {   // 3-D wind features: centre → local NED
+        const LocalNED c = GeoUtils::geodeticToNed(in.ref_geo, GeodeticPoint{f.lat, f.lon, in.start.coord_geo.alt});
+        f.xc = c.north; f.yc = c.east;
+    }
+
     if (!verbose) return;
     std::cout << std::fixed
               << "   ------------------------------------------------------------------------------\n"
@@ -158,6 +196,7 @@ void transformInputDataToNed(InputData& in, bool verbose) {
     std::cout << "   ------------------------------------------------------------------------------\n"
               << "   - Waypoints: " << in.intermediate.coords_ned.size() << " | NFZs: " << in.NFZs.size()
               << " | GEOs: " << in.GEO.size() << " | wind samples: " << in.wind.size()
+              << " | 3-D wind features: " << in.wind.features().size()
               << " (incl. ground anchor)\n";
     std::cout.unsetf(std::ios::fixed);
     std::cout << std::setprecision(6);

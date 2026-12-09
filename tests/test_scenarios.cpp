@@ -11,6 +11,8 @@
 //                             longitude band (layer order swapped w.r.t. 01).
 //    04_climb_and_descend     α=0 climbs to the fast layer and comes back down; α=1 stays low.
 //    05_nfz_maze_ascent       4 NFZ prisms on an ascending staircase: needs the graph guess.
+//    06_vortex_gyre_3d        3-D wind field (cyclonic gyre between A and B): the route is a U-shaped
+//                             detour round its south flank, much faster than the straight 1-D flight.
 //  Each run goes through balloonDirectOCP(), exactly what main() does.
 // ─────────────────────────────────────────────────────────────────────────────
 #include <cmath>
@@ -24,10 +26,14 @@ using namespace OB;
 
 namespace {
 
-BalloonRun runCase(const char* file, std::optional<double> alpha = std::nullopt) {
+// n_nodes > 0 pins N (so the thresholds below do not depend on the N written in the case file).
+// flat_1d drops the 3-D wind features (the CLI's --no_wind_features): the 1-D background profile only.
+BalloonRun runCase(const char* file, std::optional<double> alpha = std::nullopt, int n_nodes = 0, bool flat_1d = false) {
     auto m = obtest::loadMission(file, alpha);
+    if (flat_1d) m->in.wind.clearFeatures();
     OcpOptions opt;
     opt.verbose = false;
+    opt.N_override = n_nodes;
     BalloonRun r = balloonDirectOCP(m->balloon, m->in, m->settings, opt);
     const auto& s = r.summary;
     std::printf("      %-28s α=%.2f  %-24s it=%3d  tf=%8.1f s  E_f=%8.1f kJ  h=[%.0f, %.0f] m"
@@ -122,11 +128,39 @@ OB_TEST(scenarios, case05_nfz_maze_ascent) {
     auto m = obtest::loadMission("05_nfz_maze_ascent.json");
     OB_CHECK(m->in.NFZs.size() == 4);
     const double buffer = m->settings.constraints.nfz_avoidance_buffer_m;
-    const BalloonRun r = runCase("05_nfz_maze_ascent.json");
+    const BalloonRun r = runCase("05_nfz_maze_ascent.json", std::nullopt, 120);
     checkSucceeded(r);
     OB_CHECK(r.summary.iterations < 100);
     OB_CHECK(r.summary.initial_guess.rfind("graph:", 0) == 0);   // 2-layer search cannot solve this maze
     OB_CHECK(r.summary.nfz_min_clearance_m >= buffer - 5.0);
     OB_CHECK_NEAR(r.nodes.front().alt_m, 16500.0, 1e-3);
     OB_CHECK_NEAR(r.nodes.back().alt_m, 22500.0, 1.0);
+}
+
+OB_TEST(scenarios, case06_vortex_gyre_3d) {
+    auto m = obtest::loadMission("06_vortex_gyre_3d.json");
+    OB_CHECK(m->in.wind.features().size() == 1);
+    OB_CHECK_NEAR(m->in.end.coord_ned.x, 0.0, 0.01);              // B due east of A (north = 0 exactly)
+    OB_CHECK_NEAR(m->in.end.coord_ned.y, 80000.0, 0.01);
+    const BalloonRun gyre = runCase("06_vortex_gyre_3d.json", 0.0, 120);
+    const BalloonRun flat = runCase("06_vortex_gyre_3d.json", 0.0, 120, true);
+    const BalloonRun cheap = runCase("06_vortex_gyre_3d.json", 1.0, 120);
+    checkSucceeded(gyre);
+    checkSucceeded(flat);
+    checkSucceeded(cheap);
+    OB_CHECK(gyre.summary.initial_guess.rfind("graph:", 0) == 0);  // 3-D wind: position-aware graph guess
+    // With the gyre the flight is a U-shaped detour round the south flank: far from the straight line A→B ...
+    double min_north = 0.0, max_gs = 0.0;
+    for (const auto& n : gyre.nodes) { min_north = std::min(min_north, n.x); max_gs = std::max(max_gs, n.ground_speed); }
+    OB_CHECK(min_north < -20000.0);
+    OB_CHECK(max_gs > 15.0);                                       // rides ~25 m/s jet, background is ≤ 4 m/s
+    // ... and much faster (and cheaper) than the 1-D flight, which stays on the line (no north wind at all).
+    double flat_dev = 0.0;
+    for (const auto& n : flat.nodes) flat_dev = std::max(flat_dev, std::abs(n.x));
+    OB_CHECK(flat_dev < 1.0);
+    OB_CHECK(gyre.summary.tf_s < 0.5 * flat.summary.tf_s);
+    OB_CHECK(gyre.summary.E_f_kj < flat.summary.E_f_kj);
+    // min-energy: the gyre still pays (it is faster AND needs less climbing than the 22 km cruise of the flat run)
+    OB_CHECK(cheap.summary.E_f_kj < 0.5 * gyre.summary.E_f_kj);
+    OB_CHECK(cheap.summary.tf_s > gyre.summary.tf_s);
 }

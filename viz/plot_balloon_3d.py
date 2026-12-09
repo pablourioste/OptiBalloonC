@@ -5,7 +5,9 @@ OptiBalloonC — 3-D visualisation of an optimised stratospheric-balloon traject
 Reads the files written by ./build/optiballoon (``trajectory.json``) and draws:
 
   * the 3-D trajectory (East, North, altitude) coloured by altitude or by power,
-  * the wind layers as arrows (one arrow fan per wind knot inside the flown band),
+  * the wind layers as arrows (one arrow fan per wind knot inside the flown band); with a 3-D wind
+    field ("wind_features" in the case) the horizontal field at the altitude of each feature instead
+    (arrow length and shade ∝ |W|), plus the gyre radius ring,
   * hard NFZ polyhedra in red (Geo containment volumes in green),
   * 2-D panels: h(t) over the wind bands, climb rate −v_z(t), E(t) and the plan view.
     (v_z is the NED control, positive DOWN; the panel shows ḣ_cmd = −v_z, positive up.)
@@ -37,6 +39,7 @@ GRID       = "#e6e6e6"
 NFZ_RED    = "#ec4647"
 GEO_GREEN  = "#008a17"
 WIND_ARROW = "#6b7b8c"
+FIELD_RAMP = ["#c3ccd6", "#97a6b6", "#667c94", "#34495f"]   # slate ramp light → dark: |W| bins of the 3-D field
 SERIES     = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 # sequential blue ramp (altitude) and orange ramp (power), light → dark
 SEQ_BLUE   = ["#b6d5f8", "#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96", "#0e3d7e"]
@@ -61,6 +64,14 @@ class Run:
         self.summary = d["summary"]
         self.balloon = d.get("balloon", {})
         self.wind = d.get("wind_profile", {"points": [], "half_width_m": 150.0})
+        self.wind_field = d.get("wind_field")      # features + horizontal slices (3-D wind), or None
+        self.flat_1d = False                       # case HAS 3-D features but this run ignored them
+        inp = self.dir / "input.json"
+        if self.wind_field is None and inp.exists():
+            try:
+                self.flat_1d = bool(json.loads(inp.read_text()).get("wind_features"))
+            except (ValueError, OSError):
+                pass
         self.nfz = d.get("NFZ", [])
         self.geo = d.get("Geo", [])
         self.waypoints = d.get("waypoints", [])
@@ -81,12 +92,12 @@ class Run:
     @property
     def label(self) -> str:
         s = self.summary
-        return f"{s['case_name']}  α={s['alpha']:.2f}"
+        return f"{s['case_name']}  α={s['alpha']:.2f}" + ("  (solo viento 1-D)" if self.flat_1d else "")
 
     @property
     def title(self) -> str:
         s = self.summary
-        return (f"{s['case_name']} — {s['status']} in {s['iterations']} it · "
+        return (f"{s['case_name']}{' (solo viento 1-D)' if self.flat_1d else ''} — {s['status']} in {s['iterations']} it · "
                 f"t_f = {s['tf_s']/3600:.2f} h · E_f = {s['E_f_kj']/1e3:.2f} MJ · "
                 f"h ∈ [{s['alt_min_m']/1e3:.1f}, {s['alt_max_m']/1e3:.1f}] km · α = {s['alpha']:.2f}")
 
@@ -141,6 +152,62 @@ def wind_layers(run: Run, alt_lo_km: float, alt_hi_km: float):
         if alt_lo_km - 1e-6 <= a <= alt_hi_km + 1e-6:
             n, e, _ = smooth_wind(np.array([p["alt"]]), pts, hw)[0]
             out.append((a, n, e))
+    return out
+
+
+def field_slices(run: Run, lo_km=-1e9, hi_km=1e9):
+    """Horizontal slices of the 3-D wind field inside the plotted altitude band."""
+    if not run.wind_field:
+        return []
+    return [sl for sl in run.wind_field["slices"] if lo_km - 1e-6 <= sl["alt_m"] / 1e3 <= hi_km + 1e-6]
+
+
+def field_vmax(run: Run) -> float:
+    return max((np.hypot(np.array(sl["W_N"]), np.array(sl["W_E"])).max() for sl in field_slices(run)), default=1.0)
+
+
+def field_arrows(sl: dict, vmax: float, stride: int = 2, min_frac: float = 0.10):
+    """Arrows of one slice, grouped in len(FIELD_RAMP) |W| bins.
+
+    Returns [(xs, ys, label)] per bin, with None separators (East, North in km). The arrow is centred on the
+    grid point, its length ∝ |W| (the fastest wind spans ~0.95 grid cells) and it has a V head."""
+    E = np.array(sl["east_m"]) / 1e3
+    N = np.array(sl["north_m"]) / 1e3
+    WN, WE = np.array(sl["W_N"]), np.array(sl["W_E"])
+    cell = float(E[1] - E[0]) * stride
+    edges = vmax * np.array([0.25, 0.5, 0.75])
+    bins = [([], []) for _ in FIELD_RAMP]
+    for i in range(0, len(N), stride):
+        for j in range(0, len(E), stride):
+            sp = math.hypot(WN[i, j], WE[i, j])
+            if sp < min_frac * vmax:
+                continue
+            L = 0.95 * cell * sp / vmax
+            ue, un = WE[i, j] / sp, WN[i, j] / sp
+            x0, y0 = E[j] - 0.5 * L * ue, N[i] - 0.5 * L * un
+            x1, y1 = E[j] + 0.5 * L * ue, N[i] + 0.5 * L * un
+            pts = [(x0, y0), (x1, y1)]
+            for sgn in (+1, -1):
+                c, s_ = math.cos(math.radians(26)), sgn * math.sin(math.radians(26))
+                hx, hy = -(ue * c - un * s_), -(ue * s_ + un * c)
+                pts += [None, (x1, y1), (x1 + 0.32 * L * hx, y1 + 0.32 * L * hy)]
+            b = int(np.searchsorted(edges, sp))
+            for p_ in pts + [None]:
+                bins[b][0].append(None if p_ is None else p_[0])
+                bins[b][1].append(None if p_ is None else p_[1])
+    lab = [f"|W| < {edges[0]:.0f} m/s", f"{edges[0]:.0f}–{edges[1]:.0f} m/s",
+           f"{edges[1]:.0f}–{edges[2]:.0f} m/s", f"> {edges[2]:.0f} m/s"]
+    return [(xs, ys, lab[k]) for k, (xs, ys) in enumerate(bins)]
+
+
+def vortex_rings(run: Run, n: int = 120):
+    """(East, North, alt_km) of the radius-of-maximum-wind ring of every vortex feature."""
+    out = []
+    for f in (run.wind_field or {}).get("features", []):
+        if f["type"] == "vortex":
+            th = np.linspace(0, 2 * np.pi, n)
+            out.append(((f["east_m"] + f["radius_m"] * np.cos(th)) / 1e3,
+                        (f["north_m"] + f["radius_m"] * np.sin(th)) / 1e3, f["alt_m"] / 1e3, f))
     return out
 
 
@@ -264,6 +331,59 @@ def _plotly_wind_arrows(fig, run: Run, lo_km, hi_km, xr, yr, row=None, col=None)
                                    opacity=0.6, name="viento (nudos)", text=txt, hoverinfo="text"), **kw)
 
 
+def _plotly_field(fig, run: Run, lo_km, hi_km, row=None, col=None):
+    """3-D wind field: one horizontal slice of arrows per feature altitude (length and shade ∝ |W|) and the
+    radius ring of every vortex."""
+    import plotly.graph_objects as go
+    kw = dict(row=row, col=col) if row else {}
+    vmax = field_vmax(run)
+    first = True
+    for sl in field_slices(run, lo_km, hi_km):
+        a = sl["alt_m"] / 1e3
+        for k, (xs, ys, lab) in enumerate(field_arrows(sl, vmax)):
+            if not xs:
+                continue
+            fig.add_trace(go.Scatter3d(
+                x=xs, y=ys, z=[None if x is None else a for x in xs], mode="lines",
+                line=dict(color=FIELD_RAMP[k], width=3), name=f"viento 3-D · {lab}", legendgroup="campo",
+                showlegend=first and k == len(FIELD_RAMP) - 1, hoverinfo="skip"), **kw)
+        first = False
+    for rx, ry, a, f in vortex_rings(run):
+        if lo_km <= a <= hi_km:
+            fig.add_trace(go.Scatter3d(x=rx, y=ry, z=np.full_like(rx, a), mode="lines",
+                                       line=dict(color=INK_2, width=2, dash="dash"),
+                                       name=f"giro: radio de viento máx. R = {f['radius_m'] / 1e3:.0f} km "
+                                            f"(V = {f['peak_speed_mps']:.0f} m/s)",
+                                       hoverinfo="name"), **kw)
+
+
+def _plotly_wind(fig, run: Run, lo_km, hi_km, xr, yr, row=None, col=None):
+    """Wind backdrop of the 3-D scene: the 3-D field when the case has one, else the knot fans."""
+    if run.wind_field:
+        _plotly_field(fig, run, lo_km, hi_km, row, col)
+    else:
+        _plotly_wind_arrows(fig, run, lo_km, hi_km, xr, yr, row, col)
+
+
+def _plotly_field_plan(fig, run: Run, lo_km, hi_km, row, col):
+    """Plan-view backdrop: the slice at the first feature altitude (the one the balloon rides) + vortex rings."""
+    import plotly.graph_objects as go
+    sls = field_slices(run, lo_km, hi_km)
+    if not sls:
+        return None
+    sl = sls[0]
+    vmax = field_vmax(run)
+    for k, (xs, ys, lab) in enumerate(field_arrows(sl, vmax, stride=1)):
+        if xs:
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=FIELD_RAMP[k], width=1.5),
+                                     name=f"viento {sl['alt_m'] / 1e3:.1f} km · {lab}", showlegend=False,
+                                     hoverinfo="skip"), row=row, col=col)
+    for rx, ry, a, f in vortex_rings(run):
+        fig.add_trace(go.Scatter(x=rx, y=ry, mode="lines", line=dict(color=INK_2, width=1.5, dash="dash"),
+                                 showlegend=False, hoverinfo="skip"), row=row, col=col)
+    return sl["alt_m"] / 1e3
+
+
 def _scene_layout(runs, lo_km, hi_km):
     xs = np.concatenate([r.east_km for r in runs])
     ys = np.concatenate([r.north_km for r in runs])
@@ -271,6 +391,10 @@ def _scene_layout(runs, lo_km, hi_km):
         for v in r.nfz + r.geo:
             V = np.array(v["vertices_ned"], dtype=float)
             xs = np.concatenate([xs, V[:, 1] / 1e3]); ys = np.concatenate([ys, V[:, 0] / 1e3])
+    for r in runs:
+        for sl in field_slices(r):
+            xs = np.concatenate([xs, [sl["east_m"][0] / 1e3, sl["east_m"][-1] / 1e3]])
+            ys = np.concatenate([ys, [sl["north_m"][0] / 1e3, sl["north_m"][-1] / 1e3]])
     pad = 0.06 * max(np.ptp(xs), np.ptp(ys), 1.0)
     xr = (xs.min() - pad, xs.max() + pad)
     yr = (ys.min() - pad, ys.max() + pad)
@@ -325,7 +449,7 @@ def plotly_single(run: Run, color_by: str, out: Path):
                                name="destino B", hoverinfo="name"), row=1, col=1)
     _plotly_volumes(fig, run, 1, 1)
     scene, xr, yr = _scene_layout([run], lo, hi)
-    _plotly_wind_arrows(fig, run, lo, hi, xr, yr, 1, 1)
+    _plotly_wind(fig, run, lo, hi, xr, yr, 1, 1)
 
     # ── h(t) over the wind bands ─────────────────────────────────────────
     t_h = run.t / 3600.0
@@ -358,6 +482,9 @@ def plotly_single(run: Run, color_by: str, out: Path):
                              hovertemplate="t = %{x:.2f} h<br>E = %{y:.3f} MJ<extra></extra>"), row=3, col=1)
 
     # ── plan view ────────────────────────────────────────────────────────
+    a_field = _plotly_field_plan(fig, run, lo, hi, 3, 2)
+    if a_field is not None:
+        _retitle(fig, "vista en planta", f"vista en planta (color = altitud) · flechas: viento a {a_field:.1f} km")
     for kind, vols, color in (("NFZ", run.nfz, NFZ_RED), ("Geo", run.geo, GEO_GREEN)):
         for v in vols:
             fx, fy = footprint(v["vertices_ned"])
@@ -386,6 +513,14 @@ def plotly_single(run: Run, color_by: str, out: Path):
                       margin=dict(l=60, r=40, t=70, b=50))
     fig.write_html(out, include_plotlyjs=True)
     return out
+
+
+def _retitle(fig, startswith: str, text: str):
+    """Rewrite the subplot title that starts with `startswith` (annotations also hold the plateau labels)."""
+    for a in fig.layout.annotations:
+        if a.text and a.text.startswith(startswith):
+            a.text = text
+            return
 
 
 def _style_2d(fig):
@@ -450,7 +585,11 @@ def plotly_compare(runs, out: Path):
                                  fillcolor=NFZ_RED, opacity=0.3, showlegend=False, hoverinfo="skip"),
                       row=3, col=2)
     scene, xr, yr = _scene_layout(runs, lo, hi)
-    _plotly_wind_arrows(fig, runs[0], lo, hi, xr, yr, 1, 1)
+    frun = next((r for r in runs if r.wind_field), runs[0])     # the run that carries the 3-D field (if any)
+    _plotly_wind(fig, frun, lo, hi, xr, yr, 1, 1)
+    a_field = _plotly_field_plan(fig, frun, lo, hi, 3, 2) if frun.wind_field else None
+    if a_field is not None:
+        _retitle(fig, "vista en planta", f"vista en planta · flechas: viento a {a_field:.1f} km")
     _style_2d(fig)
     fig.update_xaxes(title_text="t [h]", row=2, col=1); fig.update_yaxes(title_text="h [km]", row=2, col=1)
     fig.update_xaxes(title_text="t_f [h]", row=2, col=2); fig.update_yaxes(title_text="E_f [MJ]", row=2, col=2)
@@ -488,7 +627,32 @@ def _mpl_volumes(ax3, run: Run):
                 ax3.plot(xs, ys, zs, color=color, lw=1.5)
 
 
+def _mpl_field(ax3, ax2, run: Run, lo, hi):
+    """3-D wind field: slices of arrows on the 3-D axes (ax3, may be None) and the first slice on the plan
+    view (ax2, may be None), plus the vortex rings."""
+    vmax = field_vmax(run)
+    for n_sl, sl in enumerate(field_slices(run, lo, hi)):
+        a = sl["alt_m"] / 1e3
+        for k, (xs, ys, _) in enumerate(field_arrows(sl, vmax, stride=1 if (ax3 is None and n_sl == 0) else 2)):
+            start = 0
+            for end in [i for i, x in enumerate(xs) if x is None]:      # None-separated polylines → segments
+                if end - start >= 2:
+                    if ax3 is not None:
+                        ax3.plot(xs[start:end], ys[start:end], [a] * (end - start), color=FIELD_RAMP[k], lw=1.1)
+                    elif n_sl == 0:
+                        ax2.plot(xs[start:end], ys[start:end], color=FIELD_RAMP[k], lw=0.9, zorder=1)
+                start = end + 1
+    for rx, ry, a, f in vortex_rings(run):
+        if ax3 is not None:
+            ax3.plot(rx, ry, np.full_like(rx, a), color=INK_2, ls="--", lw=1.2)
+        if ax2 is not None:
+            ax2.plot(rx, ry, color=INK_2, ls="--", lw=1.0, zorder=1)
+
+
 def _mpl_wind(ax3, run: Run, lo, hi, xr, yr):
+    if run.wind_field:
+        _mpl_field(ax3, None, run, lo, hi)
+        return
     span = max(xr[1] - xr[0], yr[1] - yr[0])
     for a, n, e in wind_layers(run, lo, hi):
         sp = math.hypot(n, e)
@@ -504,6 +668,10 @@ def _mpl_ranges(runs):
     xs = np.concatenate([r.east_km for r in runs]); ys = np.concatenate([r.north_km for r in runs])
     for v in runs[0].nfz + runs[0].geo:
         V = np.array(v["vertices_ned"]); xs = np.r_[xs, V[:, 1] / 1e3]; ys = np.r_[ys, V[:, 0] / 1e3]
+    for r in runs:
+        for sl in field_slices(r):
+            xs = np.r_[xs, sl["east_m"][0] / 1e3, sl["east_m"][-1] / 1e3]
+            ys = np.r_[ys, sl["north_m"][0] / 1e3, sl["north_m"][-1] / 1e3]
     pad = 0.06 * max(np.ptp(xs), np.ptp(ys), 1.0)
     return (xs.min() - pad, xs.max() + pad), (ys.min() - pad, ys.max() + pad)
 
@@ -552,6 +720,8 @@ def mpl_single(run: Run, color_by: str, out: Path):
     ax.set(xlabel="t [h]", ylabel="E [MJ]", title="energía consumida E(t)")
 
     ax = fig.add_subplot(gs[2, 1])
+    if run.wind_field:
+        _mpl_field(None, ax, run, lo, hi)
     for vols, color in ((run.nfz, NFZ_RED), (run.geo, GEO_GREEN)):
         for v in vols:
             fx, fy = footprint(v["vertices_ned"]); ax.fill(fx, fy, color=color, alpha=0.3)
@@ -588,7 +758,10 @@ def mpl_compare(runs, out: Path):
     order = sorted(runs, key=lambda r: r.summary["alpha"])
     axp.plot([r.summary["tf_s"] / 3600 for r in order], [r.summary["E_f_kj"] / 1e3 for r in order],
              color="#b3b3b3", ls=":", zorder=1)
-    _mpl_volumes(ax3, runs[0]); _mpl_wind(ax3, runs[0], lo, hi, xr, yr)
+    frun = next((r for r in runs if r.wind_field), runs[0])
+    _mpl_volumes(ax3, runs[0]); _mpl_wind(ax3, frun, lo, hi, xr, yr)
+    if frun.wind_field:
+        _mpl_field(None, axm, frun, lo, hi)
     for v in runs[0].nfz:
         fx, fy = footprint(v["vertices_ned"]); axm.fill(fx, fy, color=NFZ_RED, alpha=0.3)
     ax3.set(xlim=xr, ylim=yr, zlim=(lo, hi), xlabel="Este [km]", ylabel="Norte [km]", zlabel="altitud [km]")

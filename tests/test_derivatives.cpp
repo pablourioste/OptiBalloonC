@@ -76,7 +76,7 @@ OB_TEST(derivatives, dynamics_tape_vs_fd) {
     const auto& id = ocp.idx();
     DynJacBalloon dj;
     const std::vector<int> zc{id.x, id.y, id.z, id.E}, uc{id.vz};
-    dj.build(m->balloon, m->in.wind.points(), {vs.scale(id.x), vs.scale(id.y), vs.scale(id.z), vs.scale(id.E)},
+    dj.build(m->balloon, m->in.wind, {vs.scale(id.x), vs.scale(id.y), vs.scale(id.z), vs.scale(id.E)},
              {vs.scale(id.vz)}, kN, vs.scale(id.tf), zc, uc, id.tf);
     OB_CHECK(DynJacBalloon::n == 11);
     OB_CHECK(DynJacBalloon::m == 4);
@@ -94,8 +94,8 @@ OB_TEST(derivatives, dynamics_tape_vs_fd) {
         std::vector<double> zk(4), zk1(4), uk(1), uk1(1);
         for (int i = 0; i < 4; ++i) { zk[i] = ax[1 + i] * vs.scale(zc[i]); zk1[i] = ax[6 + i] * vs.scale(zc[i]); }
         uk[0] = ax[5] * vs.scale(id.vz); uk1[0] = ax[10] * vs.scale(id.vz);
-        const auto fk = dynBalloon_t<double>(zk, uk, m->balloon, m->in.wind.points());
-        const auto fk1 = dynBalloon_t<double>(zk1, uk1, m->balloon, m->in.wind.points());
+        const auto fk = dynBalloon_t<double>(zk, uk, m->balloon, m->in.wind);
+        const auto fk1 = dynBalloon_t<double>(zk1, uk1, m->balloon, m->in.wind);
         for (int i = 0; i < 4; ++i) {
             const double r = (zk1[i] - zk[i] - 0.5 * dt * (fk[i] + fk1[i])) / vs.scale(zc[i]);
             OB_CHECK_NEAR(r0[i], r, 1e-12 * std::max(1.0, std::abs(r)));
@@ -119,6 +119,9 @@ OB_TEST(derivatives, case02_jacobian_hessian_alpha05)    { checkCase("02_pareto_
 OB_TEST(derivatives, case02_jacobian_hessian_alpha1)     { checkCase("02_pareto_time_energy.json", 1.0); }
 OB_TEST(derivatives, case03_jacobian_hessian_hard_nfz)   { checkCase("03_nfz_avoidance_3d.json", 0.0); }
 OB_TEST(derivatives, case03_jacobian_hessian_soft_nfz)   { checkCase("03_nfz_avoidance_3d.json", 0.3, true); }
+// 3-D wind field: ẋ, ẏ, ż depend on x and y too (new Jacobian / Hessian entries of the dynamics tape).
+OB_TEST(derivatives, case06_jacobian_hessian_3d_wind)    { checkCase("06_vortex_gyre_3d.json", 0.0); }
+OB_TEST(derivatives, case06_jacobian_hessian_3d_wind_a)  { checkCase("06_vortex_gyre_3d.json", 0.6); }
 
 // Sparse coloured drivers (MMS_SPARSE_AD=1, default) == dense drivers (MMS_SPARSE_AD=0).
 OB_TEST(derivatives, sparse_equals_dense_drivers) {
@@ -130,7 +133,7 @@ OB_TEST(derivatives, sparse_equals_dense_drivers) {
     const auto& vs = ocp.vs();
     const auto& id = ocp.idx();
     DynJacBalloon dj;
-    dj.build(m->balloon, m->in.wind.points(), {vs.scale(id.x), vs.scale(id.y), vs.scale(id.z), vs.scale(id.E)},
+    dj.build(m->balloon, m->in.wind, {vs.scale(id.x), vs.scale(id.y), vs.scale(id.z), vs.scale(id.E)},
              {vs.scale(id.vz)}, kN, vs.scale(id.tf), {id.x, id.y, id.z, id.E}, {id.vz}, id.tf);
     constexpr int n = DynJacBalloon::n, mo = DynJacBalloon::m;
 

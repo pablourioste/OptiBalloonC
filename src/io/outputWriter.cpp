@@ -1,5 +1,6 @@
 #include "balloon/io/outputWriter.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -65,6 +66,50 @@ void writeTrajectoryJson(const std::string& path, const RunSummary& s, const std
     for (const auto& p : in.wind.points())
         wind.push_back({{"alt", p.altitude_m}, {"wind_speed", {p.wind_speed.x, p.wind_speed.y, p.wind_speed.z}}});
     j["wind_profile"] = {{"points", wind}, {"half_width_m", in.wind.halfWidth()}};
+
+    // 3-D wind field: the features and horizontal slices (total wind = profile + features, NED components)
+    // at each feature altitude, on a grid that covers the trajectory and the features. The slices come from
+    // the SAME C++ evaluation the solver uses (WindProfile::at), so the viz never re-implements the field.
+    if (in.wind.hasFeatures()) {
+        nlohmann::json feats = nlohmann::json::array();
+        double xlo = 1e30, xhi = -1e30, ylo = 1e30, yhi = -1e30;
+        for (const auto& n : nodes) { xlo = std::min(xlo, n.x); xhi = std::max(xhi, n.x); ylo = std::min(ylo, n.y); yhi = std::max(yhi, n.y); }
+        std::vector<double> alts;
+        for (const auto& f : in.wind.features()) {
+            const double ext = f.kind == WindFeature::Kind::Vortex ? 1.8 * f.radius_m : 2.2 * f.sigma_xy_m;
+            xlo = std::min(xlo, f.xc - ext); xhi = std::max(xhi, f.xc + ext);
+            ylo = std::min(ylo, f.yc - ext); yhi = std::max(yhi, f.yc + ext);
+            alts.push_back(f.h0);
+            nlohmann::json fj = {{"type", f.kind == WindFeature::Kind::Vortex ? "vortex" : "gaussian"},
+                                 {"lat", f.lat}, {"lon", f.lon}, {"north_m", f.xc}, {"east_m", f.yc},
+                                 {"alt_m", f.h0}, {"thickness_m", f.sigma_h}};
+            if (f.kind == WindFeature::Kind::Vortex)
+                fj.update({{"radius_m", f.radius_m}, {"peak_speed_mps", f.peak_mps}, {"rotation", f.sense > 0 ? "ccw" : "cw"}});
+            else
+                fj.update({{"sigma_m", f.sigma_xy_m}, {"wind_speed", {f.amp.x, f.amp.y, f.amp.z}}});
+            feats.push_back(fj);
+        }
+        std::sort(alts.begin(), alts.end());
+        alts.erase(std::unique(alts.begin(), alts.end(), [](double a, double b) { return std::abs(a - b) < 1.0; }), alts.end());
+        const int G = 17;
+        nlohmann::json slices = nlohmann::json::array();
+        for (double h : alts) {
+            nlohmann::json xs = nlohmann::json::array(), ys = nlohmann::json::array();
+            nlohmann::json WN = nlohmann::json::array(), WE = nlohmann::json::array(), WD = nlohmann::json::array();
+            for (int a = 0; a < G; ++a) xs.push_back(xlo + (xhi - xlo) * a / (G - 1));
+            for (int c = 0; c < G; ++c) ys.push_back(ylo + (yhi - ylo) * c / (G - 1));
+            for (int a = 0; a < G; ++a) {
+                nlohmann::json rn = nlohmann::json::array(), re = nlohmann::json::array(), rd = nlohmann::json::array();
+                for (int c = 0; c < G; ++c) {
+                    const Vec3 w = in.wind.at(xs[a].get<double>(), ys[c].get<double>(), h);
+                    rn.push_back(w.x); re.push_back(w.y); rd.push_back(w.z);
+                }
+                WN.push_back(rn); WE.push_back(re); WD.push_back(rd);
+            }
+            slices.push_back({{"alt_m", h}, {"north_m", xs}, {"east_m", ys}, {"W_N", WN}, {"W_E", WE}, {"W_D", WD}});
+        }
+        j["wind_field"] = {{"features", feats}, {"slices", slices}};
+    }
 
     j["balloon"] = {{"name", b.name}, {"alt_min_m", b.alt_min_m}, {"alt_max_m", b.alt_max_m},
                     {"vz_max_mps", b.vz_max_mps}, {"energy_max_kj", b.energy_max_kj},

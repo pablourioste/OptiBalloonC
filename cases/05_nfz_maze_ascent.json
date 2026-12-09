@@ -2,7 +2,7 @@
   "case_name": "05_nfz_maze_ascent",
   "description": "Laberinto ascendente: escalera de vientos Este/Norte/Este/Norte (16-23 km) y 4 NFZ prismaticas que obligan a cambiar de capa antes de tiempo. Sale a 16.5 km y llega a 22.5 km.",
   "model_name": "loon_superpressure",
-  "N": 120,
+  "N": 1200,
   "control_time_fuel": 0.0,
   "beta_control": 0.5,
   "beta_state": 0.0,

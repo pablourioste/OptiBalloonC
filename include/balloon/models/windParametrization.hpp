@@ -9,7 +9,7 @@
 #include "balloon/utils/mathUtils.hpp"   // Vec3
 
 // Copied from OptiFlightC/include/mms/windParametrization.hpp (namespace MMS → OB).
-// Only change: WindProfile carries the smoothing half-width (see setHalfWidth).
+// Changes: WindProfile carries the smoothing half-width (see setHalfWidth) and the optional 3-D features.
 
 namespace OB {
 
@@ -79,6 +79,76 @@ std::array<T, 3> evalSmoothWindProfile(const T& altitude,
     return {wx, wy, wz};
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  3-D wind field (OptiBalloonC extension):   W(x, y, h) = W_profile(h) + Σ_k F_k(x, y, h)
+//
+//  The 1-D profile is the "background" (stratified atmosphere). Each WindFeature is a
+//  localised, C∞ perturbation with a Gaussian altitude envelope g(h) = exp(−(h−h0)²/2σ_h²):
+//
+//    vortex    cyclone / gyre of radius R and peak tangential speed V (at r = R):
+//                  W_θ(r) = V·(r/R)·exp(½(1 − r²/R²))      (Gaussian vortex, no singularity)
+//              written without r or atan2 so it is smooth everywhere (also at the centre):
+//                  W_N =  s·(V/R)·e^{½(1−r²/R²)}·g(h)·(y − y_c)
+//                  W_E = −s·(V/R)·e^{½(1−r²/R²)}·g(h)·(x − x_c)      s = +1 ccw (seen from above), −1 cw
+//    gaussian  jet core / wind patch: amp·exp(−r²/2σ_xy²)·g(h), amp = (W_N, W_E, W_D)
+//
+//  Everything is built from + − × exp only, so it runs unchanged for T = double and
+//  T = CppAD::AD<double> and the Jacobian / exact Hessian of the dynamics stay exact.
+//  x, y are the NED (north, east) coordinates of the state, h = −z the MSL altitude.
+// ─────────────────────────────────────────────────────────────────────────────
+struct WindFeature {
+    enum class Kind { Vortex, Gaussian };
+    Kind   kind = Kind::Vortex;
+    double lat = 0, lon = 0;        // centre, geodetic (input file)
+    double xc = 0, yc = 0;          // centre, NED [m] (filled by transformInputDataToNed)
+    double h0 = 20000.0;            // altitude of the layer centre [m MSL]
+    double sigma_h = 1000.0;        // vertical half-thickness σ_h of the Gaussian envelope [m]
+    // vortex
+    double radius_m = 20000.0;      // radius of maximum wind R [m]
+    double peak_mps = 0.0;          // peak tangential speed V [m/s]
+    int    sense    = +1;           // +1 counter-clockwise, −1 clockwise (seen from above, N up / E right)
+    // gaussian
+    double sigma_xy_m = 20000.0;    // horizontal σ [m]
+    Vec3   amp{0.0, 0.0, 0.0};      // peak vector (W_N, W_E, W_D) [m/s]
+};
+
+template <typename T>
+std::array<T, 3> evalWindFeatures(const T& x, const T& y, const T& h, const std::vector<WindFeature>& fs)
+{
+    using std::exp;
+    T wn = T(0.0), we = T(0.0), wd = T(0.0);
+    for (const auto& f : fs) {
+        const T dh = h - T(f.h0);
+        const T g  = exp(T(-0.5 / (f.sigma_h * f.sigma_h)) * dh * dh);
+        const T dn = x - T(f.xc), de = y - T(f.yc);
+        const T r2 = dn * dn + de * de;
+        if (f.kind == WindFeature::Kind::Vortex) {
+            const T k = T(f.sense * f.peak_mps / f.radius_m) * exp(T(0.5) * (T(1.0) - r2 / T(f.radius_m * f.radius_m))) * g;
+            wn += k * de;
+            we -= k * dn;
+        } else {
+            const T q = exp(T(-0.5 / (f.sigma_xy_m * f.sigma_xy_m)) * r2) * g;
+            wn += T(f.amp.x) * q;
+            we += T(f.amp.y) * q;
+            wd += T(f.amp.z) * q;
+        }
+    }
+    return {wn, we, wd};
+}
+
+// Full field: smoothed 1-D profile + features. With no features it is exactly evalSmoothWindProfile(h).
+template <typename T>
+std::array<T, 3> evalWindField(const T& x, const T& y, const T& h, const std::vector<WindDataPoint>& pts,
+                               const std::vector<WindFeature>& fs, double max_half_width_m)
+{
+    std::array<T, 3> w = evalSmoothWindProfile<T>(h, pts, max_half_width_m);
+    if (!fs.empty()) {
+        const auto f = evalWindFeatures<T>(x, y, h, fs);
+        w[0] += f[0]; w[1] += f[1]; w[2] += f[2];
+    }
+    return w;
+}
+
 // Piecewise-linear wind profile built from an unordered set of WindDataPoints.
 //
 // The user inserts as many (altitude, wind) samples as desired, in any order.
@@ -106,6 +176,19 @@ public:
     Vec3 consultateWindAtAltitude(double altitude_msl_m) const;
 
     const std::vector<WindDataPoint>& points() const { return points_; }
+
+    // ── 3-D extension: localised features on top of the profile (see WindFeature) ──
+    // consultateWindAtAltitude(h) is the BACKGROUND profile only; at(x, y, h) adds the features.
+    void setFeatures(std::vector<WindFeature> f) { features_ = std::move(f); }
+    void clearFeatures() { features_.clear(); }
+    const std::vector<WindFeature>& features() const { return features_; }
+    std::vector<WindFeature>&       mutableFeatures() { return features_; }
+    bool hasFeatures() const { return !features_.empty(); }
+    // Wind at the NED position (x north, y east) and absolute altitude h [m MSL].
+    Vec3 at(double x, double y, double h) const {
+        const auto w = evalWindField<double>(x, y, h, points_, features_, half_width_m_);
+        return Vec3{w[0], w[1], w[2]};
+    }
     bool        empty() const { return points_.empty(); }
     std::size_t size()  const { return points_.size();  }
 
@@ -119,6 +202,7 @@ public:
 
 private:
     std::vector<WindDataPoint> points_;   // sorted ascending by altitude (MSL)
+    std::vector<WindFeature>   features_; // optional 3-D perturbations (empty → pure 1-D wind)
     double half_width_m_ = 150.0;
 };
 

@@ -138,10 +138,11 @@ OB_TEST(models, balloon_model_and_dynamics) {
     // P(0) = P_av + c1·ε  (the C∞ |v_z| never reaches exactly 0)
     OB_CHECK_NEAR(balloonPower_t(0.0, b), 0.05 + 0.8 * 0.05, 1e-12);
 
-    const auto pts = layers();
+    WindProfile wprof;
+    wprof.build(layers());
     const std::vector<double> z{100.0, 200.0, -18000.0, 0.0}, u{-1.0};
-    const auto f = dynBalloon_t<double>(z, u, b, pts);
-    const auto w = evalSmoothWindProfile<double>(18000.0, pts, b.wind_smooth_half_width_m);
+    const auto f = dynBalloon_t<double>(z, u, b, wprof);
+    const auto w = evalSmoothWindProfile<double>(18000.0, wprof.points(), b.wind_smooth_half_width_m);
     OB_CHECK_NEAR(f[SX], w[0], 1e-12);
     OB_CHECK_NEAR(f[SY], w[1], 1e-12);
     OB_CHECK_NEAR(f[SZ], -1.0 + w[2], 1e-12);
@@ -158,4 +159,98 @@ OB_TEST(models, wind_cone_reachability) {
     OB_CHECK(!directionInWindCone(wp, 17000, 19000, 1.0, 0.0));    // N: only E and SE winds there
     // Only the east layer available: north-east is NOT reachable.
     OB_CHECK(!directionInWindCone(wp, 17600, 18400, 1.0, 1.0));
+}
+
+// ── 3-D wind field: vortex + gaussian features on top of the 1-D profile ──────────────────────
+namespace {
+WindProfile windWithFeatures() {
+    WindProfile wp;
+    wp.build(layers());
+    wp.setHalfWidth(150.0);
+    WindFeature v;                          // ccw gyre: R = 30 km, V = 25 m/s, centre (0 N, 40 km E), 21 km
+    v.kind = WindFeature::Kind::Vortex;
+    v.xc = 0.0; v.yc = 40000.0; v.h0 = 21000.0; v.sigma_h = 1200.0; v.radius_m = 30000.0; v.peak_mps = 25.0; v.sense = +1;
+    WindFeature g;                          // jet core: 12 m/s towards the east, σ = 15 km, at 19 km
+    g.kind = WindFeature::Kind::Gaussian;
+    g.xc = 20000.0; g.yc = 10000.0; g.h0 = 19000.0; g.sigma_h = 800.0; g.sigma_xy_m = 15000.0; g.amp = {0.0, 12.0, 0.5};
+    wp.setFeatures({v, g});
+    return wp;
+}
+} // namespace
+
+// Physical shape of the features: peak at r = R, zero at the centre, sense of rotation, envelopes.
+OB_TEST(models, wind_features_shape) {
+    WindProfile wp;                         // background removed to read the feature alone
+    wp.build({{15000, {0, 0, 0}}, {25000, {0, 0, 0}}});
+    WindFeature v;
+    v.kind = WindFeature::Kind::Vortex;
+    v.xc = 1000.0; v.yc = -2000.0; v.h0 = 20000.0; v.sigma_h = 1000.0; v.radius_m = 20000.0; v.peak_mps = 30.0; v.sense = +1;
+    wp.setFeatures({v});
+    OB_CHECK(wp.hasFeatures());
+
+    const Vec3 c = wp.at(v.xc, v.yc, v.h0);                         // eye of the vortex: calm
+    OB_CHECK_NEAR(std::hypot(c.x, c.y), 0.0, 1e-9);
+    const Vec3 e = wp.at(v.xc, v.yc + v.radius_m, v.h0);            // east flank, ccw → blows north, |W| = V
+    OB_CHECK_NEAR(e.x, 30.0, 1e-9);
+    OB_CHECK_NEAR(e.y, 0.0, 1e-9);
+    const Vec3 s = wp.at(v.xc - v.radius_m, v.yc, v.h0);            // south flank, ccw → blows east
+    OB_CHECK_NEAR(s.y, 30.0, 1e-9);
+    OB_CHECK_NEAR(s.x, 0.0, 1e-9);
+    for (double r : {5000.0, 12000.0, 28000.0, 45000.0})            // |W| ≤ V everywhere (peak at R)
+        OB_CHECK(std::hypot(wp.at(v.xc, v.yc + r, v.h0).x, wp.at(v.xc, v.yc + r, v.h0).y) <= 30.0 + 1e-9);
+    OB_CHECK_NEAR(wp.at(v.xc, v.yc + v.radius_m, v.h0 + 1000.0).x, 30.0 * std::exp(-0.5), 1e-9);   // g(1σ)
+    v.sense = -1;
+    wp.setFeatures({v});
+    OB_CHECK_NEAR(wp.at(v.xc, v.yc + v.radius_m, v.h0).x, -30.0, 1e-9);                            // cw
+    wp.clearFeatures();
+    OB_CHECK(!wp.hasFeatures());
+    OB_CHECK_NEAR(wp.at(v.xc, v.yc + v.radius_m, v.h0).x, 0.0, 1e-12);
+}
+
+// evalWindField<AD> == double; exact Jacobian / Hessian in (x, y, h); no features ⇒ the old 1-D profile.
+OB_TEST(models, wind_field_ad_exact) {
+    const WindProfile wp = windWithFeatures();
+    std::vector<ADd> ax(3), ay(3);
+    ax[0] = 5000.0; ax[1] = 30000.0; ax[2] = 20000.0;
+    CppAD::Independent(ax);
+    const auto w = evalWindField<ADd>(ax[0], ax[1], ax[2], wp.points(), wp.features(), 150.0);
+    for (int i = 0; i < 3; ++i) ay[i] = w[i];
+    CppAD::ADFun<double> f(ax, ay);
+
+    const double pts[][3] = {{5000, 30000, 20000}, {-8000, 52000, 21200}, {20000, 12000, 19000}, {0, 40000, 21000},
+                             {35000, 5000, 18500}};
+    for (const auto& p : pts) {
+        const std::vector<double> x{p[0], p[1], p[2]};
+        const auto val = f.Forward(0, x);
+        const Vec3 wd = wp.at(p[0], p[1], p[2]);
+        OB_CHECK_NEAR(val[0], wd.x, 1e-11);
+        OB_CHECK_NEAR(val[1], wd.y, 1e-11);
+        OB_CHECK_NEAR(val[2], wd.z, 1e-11);
+        const auto J = f.Jacobian(x);          // 3×3 row-major: dW_i / dx_j
+        for (int j = 0; j < 3; ++j) {
+            const double e = j < 2 ? 1.0 : 1e-2;
+            auto xp = x, xm = x;
+            xp[j] += e; xm[j] -= e;
+            const Vec3 a = wp.at(xp[0], xp[1], xp[2]), b = wp.at(xm[0], xm[1], xm[2]);
+            OB_CHECK_NEAR(J[0 * 3 + j], (a.x - b.x) / (2 * e), 1e-6);
+            OB_CHECK_NEAR(J[1 * 3 + j], (a.y - b.y) / (2 * e), 1e-6);
+            OB_CHECK_NEAR(J[2 * 3 + j], (a.z - b.z) / (2 * e), 1e-6);
+        }
+        // Hessian of W_E against finite differences of the AD Jacobian
+        const auto H = f.Hessian(x, std::vector<double>{0.0, 1.0, 0.0});
+        for (int j = 0; j < 3; ++j) {
+            const double e = j < 2 ? 1.0 : 1e-2;
+            auto xp = x, xm = x;
+            xp[j] += e; xm[j] -= e;
+            const auto Jp = f.Jacobian(xp), Jm = f.Jacobian(xm);
+            for (int i = 0; i < 3; ++i)
+                OB_CHECK_NEAR(H[i * 3 + j], (Jp[1 * 3 + i] - Jm[1 * 3 + i]) / (2 * e), 1e-7);
+        }
+    }
+    // with the features removed the field is the 1-D profile (any position)
+    WindProfile bare = wp;
+    bare.clearFeatures();
+    const Vec3 a = bare.at(1e4, -3e4, 18000.0), b = bare.consultateWindAtAltitude(18000.0);
+    OB_CHECK_NEAR(a.x, b.x, 1e-12);
+    OB_CHECK_NEAR(a.y, b.y, 1e-12);
 }

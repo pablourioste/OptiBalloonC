@@ -24,6 +24,10 @@
 //  (position cell, altitude level) with "hold" / "one level up/down" moves, discarding
 //  moves that enter an NFZ, gives a multi-layer route (balloon analogue of Hybrid A*).
 //
+//  3-D wind (wind_features): the layer search does not apply (the wind depends on x, y too), so the
+//  graph search is used always, integrating the drift through W(x, y, h) and solving its own
+//  fastest / cheapest routes for the utopia–nadir references.
+//
 //  "linear" strategy: straight line A→B at the start altitude (the classic
 //  cold start; may land in a poor local minimum when no single layer points
 //  to B — see docs/3.initial_guess.md).

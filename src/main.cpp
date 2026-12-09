@@ -6,6 +6,7 @@
 //  Extra flags (OptiBalloonC):  --N <int>                override the node count
 //                               --hessian exact|lbfgs     override the Hessian mode
 //                               --alpha <0..1>            override control_time_fuel
+//                               --no_wind_features        ignore "wind_features" (1-D wind only: baseline run)
 //
 //  Pipeline: settings.json (next to the input) → input.json → data/<model>.json
 //  → checkInput → balloonDirectOCP → trajectory.json + trajectory.csv.
@@ -35,7 +36,7 @@ namespace {
 
 void usage() {
     std::cerr << "Usage: optiballoon [--input_path <path>] [--output_dir <path>] [--verbose]\n"
-                 "                   [--N <int>] [--hessian exact|lbfgs] [--alpha <0..1>]\n";
+                 "                   [--N <int>] [--hessian exact|lbfgs] [--alpha <0..1>] [--no_wind_features]\n";
 }
 
 void printSummary(const RunSummary& s) {
@@ -69,6 +70,7 @@ int main(int argc, char* argv[]) {
     bool verbose = runlog::envFlag("MMS_VERBOSE");
     OcpOptions opt;
     std::optional<double> alpha_override;
+    bool no_wind_features = false;
 
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -77,6 +79,7 @@ int main(int argc, char* argv[]) {
         else if (a == "--verbose")                    verbose = true;
         else if (a == "--N" && i + 1 < argc)          opt.N_override = std::stoi(argv[++i]);
         else if (a == "--alpha" && i + 1 < argc)      alpha_override = std::stod(argv[++i]);
+        else if (a == "--no_wind_features")           no_wind_features = true;
         else if (a == "--hessian" && i + 1 < argc) {
             const std::string h = argv[++i];
             if (h == "exact") opt.hessian_override = "exact";
@@ -109,6 +112,7 @@ int main(int argc, char* argv[]) {
         InputData in;
         readInput(input_path, in);
         if (alpha_override) in.control_time_fuel = std::clamp(*alpha_override, 0.0, 1.0);
+        if (no_wind_features) in.wind.clearFeatures();
 
         const BalloonModel balloon = BalloonModel::load("data/" + in.model_name + ".json");
         in.wind.setHalfWidth(balloon.wind_smooth_half_width_m);   // same δ for double and AD evaluation

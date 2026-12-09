@@ -2,7 +2,7 @@
   "case_name": "01_wind_shear_basic",
   "description": "Stratospheric wind-surfing A->B to the north-east. No layer blows towards B: the balloon must ride the east layer (~18 km), cross the quasi-zero-wind layer and ride the north layer (~21 km).",
   "model_name": "loon_superpressure",
-  "N": 1000,
+  "N": 10000,
   "control_time_fuel": 0.0,
   "beta_control": 0.5,
   "beta_state": 0.0,

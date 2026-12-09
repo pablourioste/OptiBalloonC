@@ -6,14 +6,15 @@
 //      control  u = [v_z]ᵀ           commanded vertical speed, NED [m/s]
 //                                    (v_z < 0 climbs, v_z > 0 descends)
 //
-//      ẋ = W_x(h)
-//      ẏ = W_y(h)
-//      ż = v_z + W_z(h)
+//      ẋ = W_x(x, y, h)
+//      ẏ = W_y(x, y, h)
+//      ż = v_z + W_z(x, y, h)
 //      Ė = P_avionics + c1·√(v_z² + ε²) + c2·v_z²            [kW = kJ/s]
 //
 //  The balloon has NO horizontal propulsion: its only lever on the horizontal
-//  motion is the altitude, through the sheared wind W(h). The optimiser
-//  "surfs" the wind layers (stratospheric wind-surfing).
+//  motion is the altitude, through the sheared wind W(h) (+ optional 3-D features
+//  W(x, y, h): vortices / jets, see windParametrization.hpp). The optimiser
+//  "surfs" the wind layers and, with 3-D features, also steers through the field.
 //
 //  √(v_z² + ε²) is a C∞ stand-in for |v_z|: the tape has no kink at v_z = 0, so
 //  the exact Hessian is well defined everywhere (ε = eps_vz_mps, 0.05 m/s).
@@ -59,9 +60,10 @@ T pumpPower_t(const T& vz, const BalloonModel& b) {
 // operator[] returning T (std::vector<T>, std::array<T,…>, T*).
 template <class T, class Z, class U>
 std::array<T, kNz> dynBalloon_t(const Z& zk, const U& uk, const BalloonModel& b,
-                                const std::vector<WindDataPoint>& wind_pts) {
+                                const WindProfile& wind) {
     const T h = -zk[SZ];                                           // altitude MSL [m]
-    const std::array<T, 3> W = evalSmoothWindProfile<T>(h, wind_pts, b.wind_smooth_half_width_m);
+    const T x = zk[SX], y = zk[SY];                                // NED north / east [m]
+    const std::array<T, 3> W = evalWindField<T>(x, y, h, wind.points(), wind.features(), b.wind_smooth_half_width_m);
     const T vz = uk[UVZ];
     return {
         W[0],                         // ẋ  [m/s]
