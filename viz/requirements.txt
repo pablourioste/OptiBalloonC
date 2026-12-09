@@ -1,0 +1,4 @@
+# viz/plot_balloon_3d.py — python3 -m venv .venv && .venv/bin/pip install -r viz/requirements.txt
+numpy>=1.24
+plotly>=5.18
+matplotlib>=3.7   # fallback back-end (PNG) when plotly is missing

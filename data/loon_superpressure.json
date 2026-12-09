@@ -1,0 +1,22 @@
+{
+  "name": "loon_superpressure",
+  "description": "Loon-like superpressure balloon with ballonet pump (Level 1 kinematic-energetic model)",
+  "level": 1,
+
+  "alt_min_m": 16000.0,
+  "alt_max_m": 25000.0,
+  "vz_max_mps": 1.5,
+  "energy_max_kj": 50000.0,
+
+  "p_avionics_kw": 0.05,
+  "c1_pump_kj_per_m": 0.8,
+  "c2_pump_kj_s_per_m2": 0.5,
+  "eps_vz_mps": 0.05,
+  "pump_power_max_kw": 2.0,
+
+  "wind_smooth_half_width_m": 150.0,
+
+  "mass_kg": 75.0,
+  "volume_m3": 1900.0,
+  "cd_area_m2": 6.0
+}

@@ -1,0 +1,43 @@
+{
+  "case_name": "03_nfz_avoidance_3d",
+  "description": "Same winds and mission as case 01, plus a prismatic hard NFZ (15-23.5 km) over the corner of the east-then-north route. The balloon must swap the order of the layers: north layer first, then east layer.",
+  "model_name": "loon_superpressure",
+  "N": 100,
+  "control_time_fuel": 0.0,
+  "beta_control": 0.5,
+  "beta_state": 0.0,
+
+  "boundaries": {
+    "start": { "coord": { "lat": 41.40, "lon": 2.16, "alt": 18000.0 } },
+    "end":   { "coord": { "lat": 41.90, "lon": 2.80, "alt": null } }
+  },
+
+  "atmospheric_wind": [
+    { "alt": 15500.0, "wind_speed": [-12.0,   0.0, 0.0] },
+    { "alt": 16500.0, "wind_speed": [-12.0,   0.0, 0.0] },
+    { "alt": 17500.0, "wind_speed": [  0.0,  18.0, 0.0] },
+    { "alt": 18500.0, "wind_speed": [  0.0,  18.0, 0.0] },
+    { "alt": 19500.0, "wind_speed": [  1.0,   1.0, 0.0] },
+    { "alt": 20500.0, "wind_speed": [ 20.0,   0.0, 0.0] },
+    { "alt": 21500.0, "wind_speed": [ 20.0,   0.0, 0.0] },
+    { "alt": 22500.0, "wind_speed": [  2.0,  -2.0, 0.0] },
+    { "alt": 23500.0, "wind_speed": [-10.0, -10.0, 0.0] },
+    { "alt": 24500.0, "wind_speed": [-10.0, -10.0, 0.0] }
+  ],
+
+  "constraints_def": {
+    "intermediate_points": [],
+    "NFZ": [
+      {
+        "id": 1,
+        "type": "prism",
+        "strictness": 1.0,
+        "vertices": [
+          [41.33, 2.62, 15000.0], [41.33, 2.98, 15000.0], [41.62, 2.98, 15000.0], [41.62, 2.62, 15000.0],
+          [41.33, 2.62, 23500.0], [41.33, 2.98, 23500.0], [41.62, 2.98, 23500.0], [41.62, 2.62, 23500.0]
+        ]
+      }
+    ],
+    "Geo": []
+  }
+}

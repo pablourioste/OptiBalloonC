@@ -1,0 +1,33 @@
+{
+  "case_name": "02_pareto_time_energy",
+  "description": "Time vs energy trade-off. The balloon starts inside a slow north-east layer (~19.5 km) that already points to B; fast east and north jets sit 1 km below and above. alpha=0 surfs the jets, alpha=1 stays in the slow layer. Sweep control_time_fuel (or --alpha) to trace the Pareto front.",
+  "model_name": "loon_superpressure",
+  "N": 80,
+  "control_time_fuel": 0.5,
+  "beta_control": 0.5,
+  "beta_state": 0.0,
+
+  "boundaries": {
+    "start": { "coord": { "lat": 41.40, "lon": 2.16, "alt": 19500.0 } },
+    "end":   { "coord": { "lat": 41.90, "lon": 2.80, "alt": null } }
+  },
+
+  "atmospheric_wind": [
+    { "alt": 15500.0, "wind_speed": [-10.0,   0.0, 0.0] },
+    { "alt": 16500.0, "wind_speed": [-10.0,   0.0, 0.0] },
+    { "alt": 17500.0, "wind_speed": [  0.0,  22.0, 0.0] },
+    { "alt": 18500.0, "wind_speed": [  0.0,  22.0, 0.0] },
+    { "alt": 19200.0, "wind_speed": [  4.6,   4.4, 0.0] },
+    { "alt": 19800.0, "wind_speed": [  4.6,   4.4, 0.0] },
+    { "alt": 20500.0, "wind_speed": [ 22.0,   0.0, 0.0] },
+    { "alt": 21500.0, "wind_speed": [ 22.0,   0.0, 0.0] },
+    { "alt": 22500.0, "wind_speed": [  0.0,   0.0, 0.0] },
+    { "alt": 24000.0, "wind_speed": [-10.0, -10.0, 0.0] }
+  ],
+
+  "constraints_def": {
+    "intermediate_points": [],
+    "NFZ": [],
+    "Geo": []
+  }
+}

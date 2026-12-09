@@ -1,0 +1,33 @@
+{
+  "case_name": "01_wind_shear_basic",
+  "description": "Stratospheric wind-surfing A->B to the north-east. No layer blows towards B: the balloon must ride the east layer (~18 km), cross the quasi-zero-wind layer and ride the north layer (~21 km).",
+  "model_name": "loon_superpressure",
+  "N": 80,
+  "control_time_fuel": 0.0,
+  "beta_control": 0.5,
+  "beta_state": 0.0,
+
+  "boundaries": {
+    "start": { "coord": { "lat": 41.40, "lon": 2.16, "alt": 18000.0 } },
+    "end":   { "coord": { "lat": 41.90, "lon": 2.80, "alt": null } }
+  },
+
+  "atmospheric_wind": [
+    { "alt": 15500.0, "wind_speed": [-12.0,   0.0, 0.0] },
+    { "alt": 16500.0, "wind_speed": [-12.0,   0.0, 0.0] },
+    { "alt": 17500.0, "wind_speed": [  0.0,  18.0, 0.0] },
+    { "alt": 18500.0, "wind_speed": [  0.0,  18.0, 0.0] },
+    { "alt": 19500.0, "wind_speed": [  1.0,   1.0, 0.0] },
+    { "alt": 20500.0, "wind_speed": [ 20.0,   0.0, 0.0] },
+    { "alt": 21500.0, "wind_speed": [ 20.0,   0.0, 0.0] },
+    { "alt": 22500.0, "wind_speed": [  2.0,  -2.0, 0.0] },
+    { "alt": 23500.0, "wind_speed": [-10.0, -10.0, 0.0] },
+    { "alt": 24500.0, "wind_speed": [-10.0, -10.0, 0.0] }
+  ],
+
+  "constraints_def": {
+    "intermediate_points": [],
+    "NFZ": [],
+    "Geo": []
+  }
+}

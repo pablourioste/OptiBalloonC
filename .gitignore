@@ -1,0 +1,9 @@
+build/
+results/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+*.swp
+.DS_Store
+.venv/
