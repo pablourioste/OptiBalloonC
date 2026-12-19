@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "OptiBalloonC: optimal trajectory planning for stratospheric superpressure balloons"
 type: software
+abstract: "OptiBalloonC is an extension/particularization of OptiFlightC (private repository)."
 authors:
   - family-names: Urioste
     given-names: Pablo
