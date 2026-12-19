@@ -2,7 +2,7 @@
 //  balloonDirectOCP — stratospheric balloon trajectory optimisation
 //
 //  Direct trapezoidal collocation on the OB::ocp layer, declared exactly like
-//  OptiFlightC's UC-OP-UF-07 (useCase7direct_UF.cpp), step by step:
+//  the base optimiser's UC-OP-UF-07 (useCase7direct_UF.cpp), step by step:
 //
 //    1. mission data          start / end in NED, hard volumes → polyGrid
 //    2. initial guess         layer search through the wind profile (initialGuess.cpp)

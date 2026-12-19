@@ -116,7 +116,7 @@ OB_TEST(models, wind_profile_ad_smooth) {
     OB_CHECK(rel(H[0], expected) < 0.05);
     // Hyperbolic tails: a knot at distance d with slope jump Δm shifts the value
     // by ≈ Δm·δ²/(4d). Mid-plateau (d = 500 m, two knots, δ = 150 m) → ≈ 0.3 m/s;
-    // with OptiFlightC's δ = 5 m the sharp profile is recovered.
+    // with the base optimiser's δ = 5 m the sharp profile is recovered.
     OB_CHECK_NEAR(wp.consultateWindAtAltitude(18000.0).y, 18.0, 0.4);
     OB_CHECK_NEAR(wp.consultateWindAtAltitude(21000.0).x, 20.0, 0.4);
     wp.setHalfWidth(5.0);

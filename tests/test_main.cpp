@@ -15,7 +15,7 @@ int main(int argc, char* argv[]) {
         }
         filter = a;
     }
-    OB::runlog::setVerbose(OB::runlog::envFlag("MMS_VERBOSE"));   // quiet IPOPT unless asked
+    OB::runlog::setVerbose(OB::runlog::envFlag("OB_VERBOSE"));   // quiet IPOPT unless asked
 
     int run = 0, failed = 0;
     const auto T0 = std::chrono::steady_clock::now();

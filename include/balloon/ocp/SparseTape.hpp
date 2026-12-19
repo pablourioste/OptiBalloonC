@@ -17,7 +17,7 @@
 //  Entries that are not requested are never written: the caller zero-initialises
 //  its buffers once and keeps reusing them (no allocation per call).
 //
-//  Runtime switch: MMS_SPARSE_AD=0 → the legacy dense drivers (bit-identical to
+//  Runtime switch: OB_SPARSE_AD=0 → the legacy dense drivers (bit-identical to
 //  the code before this module), anything else / unset → sparse drivers.
 //
 //  Not thread-safe: the work objects cache the colouring and are mutated on use.
@@ -34,7 +34,7 @@ namespace OB::ocp {
 
 inline bool sparseADEnabled() {
     static const bool on = [] {
-        const char* e = std::getenv("MMS_SPARSE_AD");
+        const char* e = std::getenv("OB_SPARSE_AD");
         return !(e && std::string(e) == "0");
     }();
     return on;
@@ -78,7 +78,7 @@ public:
         // with CppAD 20240000 it misses true non-zeros of these tapes (e.g. the
         // (z, tf) coupling through ρ(z)), and a pattern that is too small makes the
         // colouring merge interacting columns → wrong values (checked in
-        // OptiFlightC/tests/ad_microbench.cpp: sparse == dense to round-off).
+        // the base optimiser: sparse == dense to round-off).
         std::vector<std::pair<size_t, size_t>> hsel;
         std::vector<bool> seen(n_ * n_, false);
         for (const auto& [a, b] : hess_lower) {
@@ -112,13 +112,13 @@ public:
 
     // Forward mode with every colour of columns in ONE vector sweep (group_max =
     // n). Reverse mode needs fewer colours (≈ m) but one scalar sweep each; the
-    // micro-benchmark (OptiFlightC/tests/ad_microbench.cpp) measured the vector forward sweep
-    // ≈ 2× faster on every step tape of this project. MMS_SPARSE_JAC=rev selects
+    // micro-benchmark (the base optimiser) measured the vector forward sweep
+    // ≈ 2× faster on every step tape of this project. OB_SPARSE_JAC=rev selects
     // the reverse driver.
     void jacobian(CppAD::ADFun<double>& tape, const double* x, double* jac) {
         x_.assign(x, x + n_);
         static const bool rev = [] {
-            const char* e = std::getenv("MMS_SPARSE_JAC");
+            const char* e = std::getenv("OB_SPARSE_JAC");
             return e && std::string(e) == "rev";
         }();
         jac_colors_ = rev ? tape.sparse_jac_rev(x_, jsub_, jpat_, "cppad", jwork_)
@@ -149,7 +149,7 @@ private:
 
 // ── Derivatives of one collocation-step tape (shared by the DynJacCppAD* structs)
 // Owns the reusable input / weight buffers (Module 2: no allocation per step) and
-// the sparse drivers (Module 3). MMS_SPARSE_AD=0 keeps the legacy dense drivers,
+// the sparse drivers (Module 3). OB_SPARSE_AD=0 keeps the legacy dense drivers,
 // whose results are bit-identical to the code before both modules.
 struct StepTapeDerivs {
     std::vector<double> ax;   // tape inputs of the current step (filled by the owner)

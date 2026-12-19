@@ -1,5 +1,5 @@
 #pragma once
-// Copied from OptiFlightC/include/mms/constraints/polyGrid.hpp (namespace MMS → OB).
+// Utility (namespace OB).
 #include "balloon/utils/mathUtils.hpp"
 #include <vector>
 #include "balloon/io/inputData.hpp"

@@ -94,7 +94,7 @@ LocalNED GeoUtils::geodeticToNed(const GeodeticPoint& ref, const GeodeticPoint& 
     double e = -s_lam * dx + c_lam * dy;
     double d = -c_phi * c_lam * dx - c_phi * s_lam * dy - s_phi * dz;
 
-    // OptiFlightC convention: the vertical NED coordinate is the ABSOLUTE
+    // the base optimiser convention: the vertical NED coordinate is the ABSOLUTE
     // altitude (z = −alt MSL); the Earth-curvature drop d of the target below
     // the local tangent plane is deliberately not used (absolute altitudes are
     // what the wind profile, the ISA model and the bounds are written in).

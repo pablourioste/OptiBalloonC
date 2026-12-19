@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  BalloonModel — physical parameters of the vehicle (data/<model_name>.json)
 //
-//  Plays the role of OptiFlightC's Aircraft (data/<aircraft>.json): the use case
+//  Plays the role of the base optimiser's Aircraft (data/<aircraft>.json): the use case
 //  reads limits and coefficients from it, the dynamics read coefficients from it.
 //
 //  Level 1 (implemented, default): kinematic-energetic superpressure balloon with

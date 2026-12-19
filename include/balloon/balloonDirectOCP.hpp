@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  BalloonOCP — the balloon trajectory optimal-control problem (direct collocation)
 //
-//  Parallel to OptiFlightC's UC-OP-UF-07 (src/use_cases/usecase7/useCase7direct_UF.cpp).
+//  Parallel to the base optimiser's UC-OP-UF-07 (src/use_cases/usecase7/useCase7direct_UF.cpp).
 //  The constructor DECLARES the problem with the OB::ocp layer — variables and
 //  scales (VarSpace), bounds, initial guess, cost (CostModel), constraint blocks
 //  (ConstraintSet) and exact Hessian (LagrangianHessian) — and solve() hands it

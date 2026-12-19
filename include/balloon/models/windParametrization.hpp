@@ -8,7 +8,7 @@
 #include <vector>
 #include "balloon/utils/mathUtils.hpp"   // Vec3
 
-// Copied from OptiFlightC/include/mms/windParametrization.hpp (namespace MMS → OB).
+// Utility (namespace OB).
 // Changes: WindProfile carries the smoothing half-width (see setHalfWidth) and the optional 3-D features.
 
 namespace OB {
@@ -193,7 +193,7 @@ public:
     std::size_t size()  const { return points_.size();  }
 
     // OptiBalloonC: half-width δ [m] of the hyperbolic smoothing at each knot
-    // (max_half_width_m of evalSmoothWindProfile). OptiFlightC hard-codes 5 m;
+    // (max_half_width_m of evalSmoothWindProfile). the base optimiser hard-codes 5 m;
     // stratospheric layers are kilometres thick, so the balloon model sets it
     // (wind_smooth_half_width_m, default 150 m). The SAME value must be used by
     // the double evaluation (here) and by the CppAD tapes (DynJacBalloon).

@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  readSettings — settings.json → Settings
-//  (clean version of OptiFlightC/src/models/readSettings.cpp; same IPOPT layout)
+//  (clean version of the base optimiser; same IPOPT layout)
 // ─────────────────────────────────────────────────────────────────────────────
 #include "balloon/io/settings.hpp"
 

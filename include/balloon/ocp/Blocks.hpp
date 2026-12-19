@@ -1,6 +1,6 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-//  Reusable constraint blocks (copied from OptiFlightC/include/mms/ocp/Blocks.hpp)
+//  Reusable constraint blocks (copied from the base optimiser)
 //
 //  Each block is parameterised by COLUMNS of the decision vector (from
 //  VarSpace) instead of by a use-case-specific Idx struct.
@@ -67,7 +67,7 @@ private:
 // ── Trapezoidal collocation defects ─────────────────────────────────────────
 // Residual of step k: (z_{k+1} − pred(z_k, z_{k+1}, u_k, u_{k+1}, dt)) / scale(z).
 // Jacobian comes from the CppAD tape (DynJacBalloon), whose layout is
-// [tf | z_k | u_k | z_{k+1} | u_{k+1}] — identical to the OptiFlightC tapes.
+// [tf | z_k | u_k | z_{k+1} | u_{k+1}] — identical to the base optimiser tapes.
 class DynamicsBlock : public ConstraintBlock {
 public:
     using Predict = std::function<std::vector<double>(

@@ -5,7 +5,7 @@
 //    * ConstraintSet::checkJacobian  → 0 mismatches   (every block, by name)
 //    * LagrangianHessian::check      → 0 mismatches   (cost + every block)
 //    * sparse (coloured) CppAD drivers == dense drivers to machine precision
-//      (what MMS_SPARSE_AD=1 / MMS_SPARSE_AD=0 select at run time)
+//      (what OB_SPARSE_AD=1 / OB_SPARSE_AD=0 select at run time)
 //  on small problems (N = 12) of the three scenarios, at x0 and at a perturbed
 //  point, so that NFZ, pins, dynamics, pump envelope and penalties are all covered.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -123,7 +123,7 @@ OB_TEST(derivatives, case03_jacobian_hessian_soft_nfz)   { checkCase("03_nfz_avo
 OB_TEST(derivatives, case06_jacobian_hessian_3d_wind)    { checkCase("06_vortex_gyre_3d.json", 0.0); }
 OB_TEST(derivatives, case06_jacobian_hessian_3d_wind_a)  { checkCase("06_vortex_gyre_3d.json", 0.6); }
 
-// Sparse coloured drivers (MMS_SPARSE_AD=1, default) == dense drivers (MMS_SPARSE_AD=0).
+// Sparse coloured drivers (OB_SPARSE_AD=1, default) == dense drivers (OB_SPARSE_AD=0).
 OB_TEST(derivatives, sparse_equals_dense_drivers) {
     auto m = obtest::loadMission("01_wind_shear_basic.json");
     OcpOptions opt;
@@ -167,5 +167,5 @@ OB_TEST(derivatives, sparse_equals_dense_drivers) {
     std::cout << "    max |sparse − dense|: Jacobian " << max_jac << ", Hessian " << max_hes << "\n";
     OB_CHECK(max_jac <= 1e-13);
     OB_CHECK(max_hes <= 1e-12);
-    std::cout << "    MMS_SPARSE_AD in this process: " << (ocp::sparseADEnabled() ? "1 (sparse)" : "0 (dense)") << "\n";
+    std::cout << "    OB_SPARSE_AD in this process: " << (ocp::sparseADEnabled() ? "1 (sparse)" : "0 (dense)") << "\n";
 }

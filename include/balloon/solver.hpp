@@ -1,8 +1,8 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-//  solve_problem — IPOPT wrapper (copied from OptiFlightC/include/mms/solver.hpp)
+//  solve_problem — IPOPT wrapper (copied from the base optimiser)
 //
-//  Differences with OptiFlightC: the problem is fully described by its
+//  Differences with the base optimiser: the problem is fully described by its
 //  callbacks, so the aircraft-specific `InputData& in, int N` arguments and the
 //  benchmark-only global overrides (cpu time / mu strategy / tol) were removed.
 //  SolverOutcome additionally reports the solve time and final objective.

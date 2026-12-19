@@ -1,4 +1,4 @@
-// Copied from OptiFlightC/src/models/constraints/waypointUtils.cpp (namespace MMS → OB).
+// Solver wrapper (IPOPT); decoupled from the use case.
 // OptiBalloonC keeps only the POSITION rows: a balloon has no attitude or airspeed
 // to pin at a waypoint, so addConstraintsAtt/Speed and their bounds were removed.
 #include "balloon/constraints/waypointUtils.hpp"

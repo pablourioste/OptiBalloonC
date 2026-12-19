@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  DynJacBalloon — CppAD tape of ONE trapezoidal collocation step
 //
-//  Structural twin of OptiFlightC/include/mms/dynJacUF07.hpp (DynJacCppAD):
+//  Structural twin of the base optimiser (DynJacCppAD):
 //
 //      inputs  (n = 1 + 2(nz + nu) = 11, SCALED):  [tf | z_k(4) | u_k(1) | z_k+1(4) | u_k+1(1)]
 //      outputs (m = nz = 4):  r = ( z_k+1 − z_k − Δt/2·(f(z_k,u_k) + f(z_k+1,u_k+1)) ) / r_scale
@@ -12,7 +12,7 @@
 //    * jacobianPattern()  — structural Jacobian sparsity (ForSparseJac, x-independent)
 //    * hessianPattern()   — lower-triangle pairs of ∇²(Σ wᵢ rᵢ) (RevSparseHes)
 //    * jacobianInto / hessianInto — values through StepTapeDerivs → SparseTape
-//      (coloured sparse drivers; MMS_SPARSE_AD=0 → dense legacy drivers)
+//      (coloured sparse drivers; OB_SPARSE_AD=0 → dense legacy drivers)
 //  Everything above is fed directly to DynamicsBlock (Jacobian) and, through
 //  DynamicsBlock::hessian, to LagrangianHessian.
 //

@@ -1,4 +1,4 @@
-// Copied from OptiFlightC/src/ocp/SetupUtils.cpp (WaypointPhases / planWaypointPhases only).
+// Waypoint phase planning helpers.
 #include "balloon/ocp/SetupUtils.hpp"
 
 #include <iostream>

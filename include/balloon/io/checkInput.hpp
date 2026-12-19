@@ -1,6 +1,6 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-//  checkInput — pre-solve sanity checks (parallel to OptiFlightC checkInput.cpp)
+//  checkInput — pre-solve sanity checks (parallel to the base optimiser checkInput.cpp)
 //
 //  Errors make the mission ill-posed (the solver would fail for a reason that
 //  can be stated up front); warnings flag likely trouble. The most useful check

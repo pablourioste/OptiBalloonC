@@ -1,5 +1,5 @@
 #pragma once
-// Copied from OptiFlightC/include/mms/constraints/polyUtils.hpp (namespace MMS → OB).
+// Utility (namespace OB).
 // Signed distances to convex polyhedra (half-spaces from polyGrid / Qhull).
  
 #include <array>

@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  Initial guess of the balloon OCP ("layer_mix" warm start)
 //
-//  OptiFlightC warm-starts with Hybrid A* (Dubins kinematics, turn radius) —
+//  the base optimiser warm-starts with Hybrid A* (Dubins kinematics, turn radius) —
 //  meaningless for a vehicle whose horizontal motion is the wind's. Instead:
 //
 //   1. Layer search. A balloon that spends t_a at altitude h_a and t_b at h_b
