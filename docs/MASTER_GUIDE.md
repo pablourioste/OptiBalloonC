@@ -31,7 +31,7 @@ $$
 
 con $h=-z$ (ejes NED), $x(0)=A$ y $x(t_f)=B$ en el plano horizontal, zonas prohibidas (NFZ) 3D, envolvente de altitud y límite de potencia de la bomba.
 
-La arquitectura copia la de **OptiFlightC**, el optimizador de aeronaves del que deriva. Las capas `ocp/` (VarSpace, ConstraintSet, CostModel, LagrangianHessian, SparseTape), el *solver*, la geometría de NFZ/GEO, el parser JSON y la CLI son las mismas. Cambian el modelo físico (globo en lugar de avión), la atmósfera (ISA de 0 a 47 km en lugar de solo troposfera) y el *initial guess*, que es una búsqueda de capas en lugar de Hybrid A\*.
+La arquitectura copia la de **el optimizador base**, el optimizador de aeronaves del que deriva. Las capas `ocp/` (VarSpace, ConstraintSet, CostModel, LagrangianHessian, SparseTape), el *solver*, la geometría de NFZ/GEO, el parser JSON y la CLI son las mismas. Cambian el modelo físico (globo en lugar de avión), la atmósfera (ISA de 0 a 47 km en lugar de solo troposfera) y el *initial guess*, que es una búsqueda de capas en lugar de Hybrid A\*.
 
 **Resultados de referencia** (detalle en [0.examples.md](0.examples.md)):
 
@@ -62,11 +62,11 @@ OptiBalloonC/
 ├── data/
 │   └── loon_superpressure.json     # modelo del globo (envolvente, coeficientes de energía, δ del viento)
 ├── include/
-│   ├── nlohmann/json.hpp           # parser JSON (header-only, igual que OptiFlightC)
+│   ├── nlohmann/json.hpp           # parser JSON (header-only, igual que el optimizador base)
 │   └── balloon/
 │       ├── balloonDirectOCP.hpp    # clase BalloonOCP + función balloonDirectOCP() (el caso de uso)
 │       ├── solver.hpp              # solve_problem(), SolverOutcome, HessianFn (interfaz IPOPT)
-│       ├── constraints/            # geometría de volúmenes y waypoints (copiado de OptiFlightC)
+│       ├── constraints/            # geometría de volúmenes y waypoints (copiado del optimizador base)
 │       │   ├── polyGrid.hpp        #   NFZ/GEO → semiespacios (qhull) + rejilla de aceleración
 │       │   ├── polyUtils.hpp       #   distancia con signo, residuos y costes blandos de volúmenes
 │       │   └── waypointUtils.hpp   #   residuos de waypoints intermedios (solo posición)
@@ -82,7 +82,7 @@ OptiBalloonC/
 │       │   ├── dynJacBalloon.hpp   # cinta CppAD de UN paso trapezoidal (Jacobiana + Hessiana)
 │       │   ├── initialGuess.hpp    # initial guess "layer_mix" (búsqueda de capas) y "linear"
 │       │   └── windParametrization.hpp # perfil de viento C∞ con suavizado hiperbólico (δ configurable)
-│       ├── ocp/                    # capa OCP genérica (copiada de OptiFlightC)
+│       ├── ocp/                    # capa OCP genérica (copiada del optimizador base)
 │       │   ├── VarSpace.hpp        #   índices y escalas del vector de decisión
 │       │   ├── TimeGrid.hpp        #   malla temporal multifase (waypoints duros en nodos fijos)
 │       │   ├── ConstraintSet.hpp   #   ConstraintBlock, JacWriter, HessWriter, checkJacobian
@@ -91,7 +91,7 @@ OptiBalloonC/
 │       │   ├── Envelopes.hpp       #   PumpPowerEnvelope (límite de potencia de bomba)
 │       │   ├── CostModel.hpp       #   coste α-ponderado energía/tiempo + penalizaciones + blando
 │       │   ├── Hessian.hpp         #   LagrangianHessian (σ∇²f + Σλ∇²g) y su check
-│       │   ├── SparseTape.hpp      #   drivers dispersos coloreados de CppAD (MMS_SPARSE_AD)
+│       │   ├── SparseTape.hpp      #   drivers dispersos coloreados de CppAD (OB_SPARSE_AD)
 │       │   └── SetupUtils.hpp      #   fases de waypoints, powerGate (β → peso)
 │       └── utils/
 │           ├── adUtils.hpp         # condGt/condLt/condLe, maxT/minT/clampT, smoothAbs (CppAD-safe)
@@ -99,9 +99,9 @@ OptiBalloonC/
 │           ├── mathUtils.hpp       # Vec3 y utilidades
 │           └── runLog.hpp          # verbosidad, cronometraje por etapas, perfilado
 ├── src/
-│   ├── main.cpp                    # CLI optiballoon (misma interfaz que OptiFlightC + --N/--hessian/--alpha)
+│   ├── main.cpp                    # CLI optiballoon (misma interfaz que el optimizador base + --N/--hessian/--alpha)
 │   ├── use_cases/balloonDirectOCP.cpp  # declaración completa del OCP (≈350 líneas)
-│   ├── solver/solver.cpp           # TNLP de IPOPT, opciones, MMS_DERIVATIVE_TEST, MUMPS
+│   ├── solver/solver.cpp           # TNLP de IPOPT, opciones, OB_DERIVATIVE_TEST, MUMPS
 │   ├── ocp/{Blocks,ConstraintSet,CostModel,Hessian,SetupUtils}.cpp
 │   ├── models/{balloonModel,initialGuess,windParametrization,geodetic}.cpp
 │   ├── constraints/{polyGrid,polyUtils,waypointUtils}.cpp
@@ -121,43 +121,7 @@ OptiBalloonC/
 └── docs/                           # esta documentación (MASTER_GUIDE + 0..9 + PLAN_MAESTRO)
 ```
 
-### 2.2 Correspondencia 1-a-1 OptiFlightC → OptiBalloonC
-
-Leyenda: **=** copiado literalmente (solo se cambian `MMS::` → `OB::` y las rutas `mms/` → `balloon/`). **≈** copiado y simplificado. **★** nuevo o reescrito. **✗** eliminado.
-
-| OptiFlightC | OptiBalloonC | | Motivo |
-|---|---|---|---|
-| `include/mms/ocp/VarSpace.hpp` | `include/balloon/ocp/VarSpace.hpp` | = | Capa OCP genérica. |
-| `include/mms/ocp/TimeGrid.hpp` | `include/balloon/ocp/TimeGrid.hpp` | = | Malla multifase de waypoints duros. |
-| `include/mms/ocp/SparseTape.hpp` | `include/balloon/ocp/SparseTape.hpp` | = | Drivers dispersos de CppAD. |
-| `include/mms/ocp/ConstraintSet.hpp`, `src/ocp/ConstraintSet.cpp` | ídem en `balloon/` | = | Bloques, JacWriter/HessWriter, `checkJacobian`. |
-| `include/mms/ocp/Hessian.hpp`, `src/ocp/Hessian.cpp` | ídem | = | `LagrangianHessian` y su `check`. |
-| `include/mms/ocp/Blocks.hpp`, `src/ocp/Blocks.cpp` | ídem | ≈ | Se quedan `PinBlock`, `DynamicsBlock`, `NfzBlock`, `GeoBlock` y `WpPosBlock`. Se quitan `HeadingBlock`, `DemBlock`, `WpAttBlock`, `WpSpeedBlock` y `AttitudeCols`: un globo no tiene rumbo, actitud ni velocidad aerodinámica controlable, y vuela muy por encima del terreno. |
-| `include/mms/ocp/PointwiseAD.hpp` | `include/balloon/ocp/PointwiseAD.hpp` | ≈ | `ad::rho` llama a la ISA completa (`atmosphere::density`) y `ad::wind` tiene δ configurable. Se quita `windBody`, que no tiene sentido sin ángulos de actitud. |
-| `include/mms/ocp/Envelopes.hpp` (`EnvelopeUF07`…) | `include/balloon/ocp/Envelopes.hpp` (`PumpPowerEnvelope`) | ★ | Misma forma de functor; la envolvente nueva es física del globo. |
-| `include/mms/ocp/CostModel.hpp`, `src/ocp/CostModel.cpp` | ídem | ≈ | `DomainSoftCost` es literal. `CostModel` sustituye combustible por energía: $J_E = E_{N-1}-E_0$ es lineal, así que no aporta Hessiana. Se añade `calibrateFixed` con referencias utopía–nadir. |
-| `include/mms/ocp/SetupUtils.hpp`, `src/ocp/SetupUtils.cpp` | ídem | ≈ | Se queda `planWaypointPhases` y `powerGate`; se quita el contexto DEM, la ventana de rumbo y el resampleo de controles. |
-| `include/mms/dynamicsTemplated.hpp` | `include/balloon/models/dynamicsBalloon.hpp` | ★ | 4 estados y 1 control en lugar de los estados de vuelo del avión. |
-| `include/mms/dynJacUF07.hpp` (`DynJacCppAD`) | `include/balloon/models/dynJacBalloon.hpp` | ≈ | Gemelo estructural: misma cinta de un paso, mismos `jacobianPattern`/`hessianPattern`/`StepTapeDerivs`. Las columnas se pasan como vectores y `nz`/`nu` salen de `kNz`/`kNu`. |
-| `include/mms/physics.hpp` (atmósfera troposférica) | `include/balloon/models/atmosphere.hpp` | ★ | El globo vuela a 15–35 km: hacen falta las 4 capas ISA, escritas *CppAD-safe*. |
-| `include/mms/aircraft.hpp`, `src/models/aircraft.cpp`, `data/*.json` | `include/balloon/models/balloonModel.hpp`, `src/models/balloonModel.cpp`, `data/loon_superpressure.json` | ★ | El vehículo se describe con envolvente y coeficientes energéticos. |
-| `include/mms/windParametrization.hpp`, `src/models/windParametrization.cpp` | `include/balloon/models/windParametrization.hpp`, `src/models/…` | ≈ | Se añade `setHalfWidth()`. OptiFlightC usa δ = 5 m fijo; en estratosfera las capas miden kilómetros y δ = 150 m. |
-| `src/models/geodetic.cpp`, `include/mms/geoUtils.hpp`, `mathUtils.hpp`, `runLog.hpp` | `src/models/geodetic.cpp`, `include/balloon/utils/…` | = | Utilidades (solo se corrigen dos *warnings*). |
-| `src/models/constraints/{polyGrid,polyUtils,waypointUtils}.cpp` | `src/constraints/…` | ≈ | `waypointUtils` conserva solo los residuos de posición. |
-| `src/models/constraints/{DEMGrid,DEMUtils}.cpp` | — | ✗ | No hay terreno a 20 km. |
-| `include/mms/inputData.hpp` (parser incluido) | `include/balloon/io/inputData.hpp`, `src/io/readInput.cpp` | ≈ | Mismas claves JSON donde existen (`boundaries`, `constraints_def`, `NFZ`, `Geo`, `atmospheric_wind`, `control_time_fuel`, `beta_*`). Se añaden `initial_energy_kj` y `time_bounds_s`. |
-| `include/mms/settings.hpp`, `src/models/readSettings.cpp` | `include/balloon/io/settings.hpp`, `src/io/readSettings.cpp` | ≈ | El bloque `optimization.IPOPT.*` es idéntico. Las penalizaciones del avión se sustituyen por `w_dvz`, `w_vz2` y `w_dz`. |
-| `src/preprocessing/checkInput.cpp` | `src/io/checkInput.cpp` | ★ | Nuevo test de alcanzabilidad: ¿está $\overrightarrow{AB}$ dentro del cono de vientos? |
-| `src/preprocessing/warmStart/hybridAstar/*` | `src/models/initialGuess.cpp` | ★ | Hybrid A\* usa cinemática de Dubins (radio de giro), que no aplica a un globo. Lo sustituye una búsqueda de capas que resuelve sistemas 2×2; ver [3.initial_guess.md](3.initial_guess.md). |
-| `src/use_cases/usecase7/useCase7direct_UF.cpp` | `src/use_cases/balloonDirectOCP.cpp` | ★ | Mismo esqueleto en 8 pasos: datos, guess, VarSpace, cotas, coste, bloques, Hessiana, solve/salida. |
-| `src/use_cases/{analytic,dubins,orbit,usecase5}`, `useCase7single.cpp`, `*_FC.cpp` | — | ✗ | Sin equivalente: el globo tiene un único caso de uso. |
-| `include/mms/solver.hpp`, `src/solver/solver.cpp` | `include/balloon/solver.hpp`, `src/solver/solver.cpp` | ≈ | Se quitan los parámetros `InputData`/`N` y las sobrecargas globales. `SolverOutcome` añade `solve_time_s` y `objective`. Opciones IPOPT y variables `MMS_*` sin cambios. |
-| `include/mms/status/*`, `src/postprocessing/*` | `src/io/outputWriter.cpp` (`RunSummary`) | ★ | El sistema de *status* multimódulo se reduce a un resumen JSON por ejecución. |
-| `src/main.cpp` | `src/main.cpp` | ≈ | Misma CLI (`--input_path`, `--output_dir`, `--verbose`) más `--N`, `--hessian`, `--alpha` y `--no_wind_features`. |
-| `tests/main_tests.cpp`, `ad_microbench*.cpp`, scripts Python | `tests/test_{models,derivatives,scenarios}.cpp` | ★ | Batería mínima por fases con su propio *framework*, sin dependencias externas. |
-| `viewer/` (servidor web) | `viz/plot_balloon_3d.py` | ★ | HTML autocontenido con plotly; no necesita servidor. |
-
-### 2.3 Las cuatro capas del código
+### 2.2 Las cuatro capas del código
 
 ```
  io/        JSON ↔ estructuras C++ (InputData, Settings, BalloonModel, RunSummary)
@@ -166,7 +130,7 @@ Leyenda: **=** copiado literalmente (solo se cambian `MMS::` → `OB::` y las ru
  use_cases/ UNA declaración: qué variables, qué cotas, qué coste, qué bloques → IPOPT
 ```
 
-La regla es la misma que en OptiFlightC. **El caso de uso declara y la capa `ocp/` calcula.** `balloonDirectOCP.cpp` no contiene bucles de filas, factores de escala repetidos ni derivadas escritas a mano.
+La regla es la misma que en el optimizador base. **El caso de uso declara y la capa `ocp/` calcula.** `balloonDirectOCP.cpp` no contiene bucles de filas, factores de escala repetidos ni derivadas escritas a mano.
 
 ---
 
@@ -233,7 +197,7 @@ Con N = 80 salen 401 variables: 1 + 5·80.
 
 | Bloque | Filas (caso 03, N=100) | Derivadas |
 |---|---|---|
-| `NfzBlock` (NFZ duras) | 100 (una por nodo y NFZ) | analíticas (distancia con signo suave), copiadas de OptiFlightC |
+| `NfzBlock` (NFZ duras) | 100 (una por nodo y NFZ) | analíticas (distancia con signo suave), copiadas del optimizador base |
 | `GeoBlock`, `WpPosBlock` | 0 en los casos de ejemplo | analíticas |
 | `DynamicsBlock` | 4·(N−1) = 396 | **CppAD**: `DynJacBalloon` + `SparseTape` |
 | `PinBlock "Final"` | 2 (x, y), +1 si se fija $h_f$ | lineales |
@@ -396,11 +360,11 @@ cost_->magnitude ("h2", idx_.z, 1e-4, G::State);    // Σ z̄²·dt_nom
    [HESS-CHECK] OK, mismatches: 0 (70 non-zeros, 61 columns)
    ```
 2. **En un caso propio**: en `cases/settings.json` pon `"checks": {"jacobian": true, "hessian": true}` y ejecuta con `--N 12`. `balloonDirectOCP()` corre ambos checks en x0 antes de resolver. Con N grande también funciona, pero es lento: hay 2n evaluaciones.
-3. **El check de IPOPT**: `MMS_DERIVATIVE_TEST=1 ./build/optiballoon …` activa `derivative_test = second-order` de IPOPT. Es útil como segunda opinión.
+3. **El check de IPOPT**: `OB_DERIVATIVE_TEST=1 ./build/optiballoon …` activa `derivative_test = second-order` de IPOPT. Es útil como segunda opinión.
 4. **Leer un fallo**:
    - `[JAC-CHECK] Dynamics[37] col 212 (MISSING from pattern)` significa que el patrón estructural no cubre una entrada no nula. Suele deberse a un `if` sobre un valor AD, que se graba solo con una rama.
    - Un valor erróneo **dentro** del patrón suele ser un factor de escala o una regla de la cadena.
-   - Con `MMS_SPARSE_AD=0` se usan los drivers densos. Si así pasa y con los dispersos no, el patrón de Hessiana es demasiado pequeño y el coloreado mezcla columnas.
+   - Con `OB_SPARSE_AD=0` se usan los drivers densos. Si así pasa y con los dispersos no, el patrón de Hessiana es demasiado pequeño y el coloreado mezcla columnas.
 5. **Para un bloque nuevo, añade un test**: copia `checkCase()` de [test_derivatives.cpp](../tests/test_derivatives.cpp) y activa el bloque con un input que lo ejercite. Por ejemplo, `strictness = 0.7` en la NFZ ejercita `DomainSoftCost`.
 
 ---
@@ -496,7 +460,7 @@ Edita `data/loon_superpressure.json` (o una copia en otro directorio de trabajo)
 
 | δ (fichero) | δ efectivo | Iter. 01 | $t_f$ 01 | Iter. 03 | $t_f$ 03 |
 |---|---|---|---|---|---|
-| 5 m (valor de OptiFlightC) | 5 m | 36 | 6420 s | **104** | 7089 s |
+| 5 m (valor del optimizador base) | 5 m | 36 | 6420 s | **104** | 7089 s |
 | 50 m | 50 m | 25 | 6435 s | 15 | 7101 s |
 | 150 m (por defecto) | 150 m | 28 | 6509 s | 29 | 7159 s |
 | 300 m | 150 m | 21 | 6509 s | 28 | 7159 s |
@@ -554,7 +518,7 @@ Con la tabla de §3.4 se ve que las iteraciones con Hessiana exacta son casi con
 | [3.initial_guess.md](3.initial_guess.md) | Búsqueda de capas `layer_mix`, por qué no Hybrid A\* y mínimos locales. |
 | [4.settings.md](4.settings.md) | Referencia de `cases/settings.json`. |
 | [5.physics_and_atmosphere.md](5.physics_and_atmosphere.md) | Física del globo, ISA 0–47 km, viento $C^\infty$, Nivel 2. |
-| [6.verification_system.md](6.verification_system.md) | `checkJacobian`, `LagrangianHessian::check`, `MMS_SPARSE_AD`, tests. |
+| [6.verification_system.md](6.verification_system.md) | `checkJacobian`, `LagrangianHessian::check`, `OB_SPARSE_AD`, tests. |
 | [7.guidelines.md](7.guidelines.md) | Convenciones, functores *CppAD-safe*, escalado. |
 | [8.optimizer_pipeline.md](8.optimizer_pipeline.md) | Diagrama del pipeline completo. |
 | [9.build_and_cli_reference.md](9.build_and_cli_reference.md) | Dependencias, compilación, CLI, variables de entorno, visualizador. |

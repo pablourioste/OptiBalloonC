@@ -240,7 +240,7 @@ InitialGuess linearGuess(const Ctx& c, const std::string& why) {
 // up / down at the cruise climb rate (drift = ∫W dt along the transit). The cost is the
 // α-blend of time and energy used by the layer search, so it is consistent with it.
 // Moves that enter a hard NFZ (plus a margin that absorbs the cell size) are discarded.
-// This is the balloon counterpart of OptiFlightC's Hybrid A*: it finds MULTI-layer
+// This is the balloon counterpart of the base optimiser's Hybrid A*: it finds MULTI-layer
 // routes (staircases through a maze of NFZ) that the 2-layer search cannot represent.
 struct GNode {
     double x, y, t, E, cost;

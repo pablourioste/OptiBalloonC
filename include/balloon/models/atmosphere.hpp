@@ -3,7 +3,7 @@
 //  International Standard Atmosphere (ISA), 0 – 47 km, templated for
 //  T = double and T = CppAD::AD<double>.
 //
-//  OptiFlightC/include/mms/physics.hpp only covers the troposphere (h < 11 km);
+//  the base optimiser only covers the troposphere (h < 11 km);
 //  a stratospheric balloon flies at 15 – 35 km, so the four ISA layers are needed:
 //
 //    layer            h [m]              T(h) [K]                      P(h)
@@ -30,7 +30,7 @@
 
 namespace OB::atmosphere {
 
-// Constants: identical to OptiFlightC Physics (g, R, T0, P0, ρ0).
+// Constants: identical to the base optimiser Physics (g, R, T0, P0, ρ0).
 inline constexpr double g    = 9.80665;    // gravitational acceleration [m/s²]
 inline constexpr double R    = 287.058;    // specific gas constant of dry air [J/(kg·K)]
 inline constexpr double T0   = 288.15;     // sea-level temperature [K]

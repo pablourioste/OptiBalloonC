@@ -1,7 +1,7 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
 //  Per-node envelope functors for PointwiseADBlock
-//  (parallel to OptiFlightC/include/mms/ocp/Envelopes.hpp: EnvelopeUF07, …)
+//  (parallel to the base optimiser: EnvelopeUF07, …)
 //
 //  Each functor is written ONCE, templated on T; PointwiseADBlock tapes it with
 //  CppAD and derives its Jacobian and Hessian automatically. Inputs are REAL

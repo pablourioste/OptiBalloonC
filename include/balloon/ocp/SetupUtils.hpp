@@ -1,6 +1,6 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
-//  Setup helpers (subset of OptiFlightC/include/mms/ocp/SetupUtils.hpp)
+//  Setup helpers (subset of the base optimiser)
 //
 //  Kept: the multi-phase mesh planner for hard waypoints (WaypointPhases /
 //  planWaypointPhases, verbatim) and the β gate. Dropped: DEM context, heading
@@ -33,7 +33,7 @@ struct WaypointPhases {
 // time_frac: time fraction of every s-variable in the initial guess.
 WaypointPhases planWaypointPhases(const OB::Intermediate& wp, int N, const std::vector<double>& time_frac);
 
-// β gate: β^γ, β clamped to [0, 1] (same as OptiFlightC powerGate).
+// β gate: β^γ, β clamped to [0, 1] (same as the base optimiser powerGate).
 inline double powerGate(double b, double gamma) { return std::pow(std::clamp(b, 0.0, 1.0), std::max(1e-6, gamma)); }
 
 } // namespace OB::ocp

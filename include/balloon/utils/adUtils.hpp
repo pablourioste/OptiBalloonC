@@ -2,10 +2,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  adUtils — branch helpers usable with both double and CppAD::AD<double>
 //
-//  Moved out of OptiFlightC/include/mms/ocp/PointwiseAD.hpp (namespace ad) so
+//  Moved out of the base optimiser (namespace ad) so
 //  that the physical models (atmosphere.hpp, dynamicsBalloon.hpp) can use them
 //  without depending on the OCP layer. PointwiseAD.hpp re-exports them as
-//  OB::ocp::ad, so functors written for OptiFlightC compile unchanged.
+//  OB::ocp::ad, so functors written for the base optimiser compile unchanged.
 //
 //  THE RULE of every CppAD-taped function in this repository:
 //      never write `if (x > y)` on a value that depends on the variables —

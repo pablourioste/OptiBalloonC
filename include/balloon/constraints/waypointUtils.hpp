@@ -21,7 +21,7 @@
 //    (z row only when the waypoint gives an altitude)
 //
 //  Number of constraints: nwp * 2 or nwp * 3 (OptiBalloonC: position only,
-//  the attitude/speed rows of OptiFlightC were removed).
+//  the attitude/speed rows of the base optimiser were removed).
 //
 //  The s_wp variables must be appended to the NLP decision vector BEFORE
 //  calling the solver. Use addSVarsToX0, addSVarsBounds accordingly.

@@ -2,12 +2,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  InputData — mission description read from input.json
 //
-//  Clean balloon version of OptiFlightC/include/mms/inputData.hpp. Kept:
+//  Balloon version. Kept:
 //  geodetic reference, start/end points, intermediate waypoints, NFZ / GEO
 //  volumes, the atmospheric wind profile and the α/β cost knobs. Removed:
 //  attitudes, angular speeds, orbit, fuel/mass bookkeeping, DEM, coverage.
 //
-//  Conventions (identical to OptiFlightC):
+//  Conventions (identical to the base optimiser):
 //    * Local NED frame centred on the START point (lat, lon of boundaries.start).
 //    * The vertical NED coordinate is the ABSOLUTE altitude: z = −h_MSL
 //      (GeoUtils::geodeticToNed returns down = −alt), so h = −z everywhere.
@@ -42,7 +42,7 @@ struct OptionalGeodeticPoint {
     GeodeticPoint resolve(double default_alt = 0.0) const { return {lat, lon, alt.value_or(default_alt)}; }
 };
 
-// Intermediate waypoints (same layout as OptiFlightC, position rows only).
+// Intermediate waypoints (same layout as the base optimiser, position rows only).
 struct Intermediate {
     std::vector<double>                strictness;   // 1 → hard (WpPosBlock), (0,1) → soft cost, 0 → ignored
     std::vector<OptionalGeodeticPoint> coords_geo;

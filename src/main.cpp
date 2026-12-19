@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  optiballoon — command-line driver (same CLI as OptiFlightC's `mms`)
+//  optiballoon — command-line driver (--input_path, --output_dir, --verbose)
 //
 //    ./build/optiballoon --input_path cases/01_wind_shear_basic.json --output_dir results/case01 [--verbose]
 //
@@ -67,7 +67,7 @@ void printSummary(const RunSummary& s) {
 int main(int argc, char* argv[]) {
     std::string input_path = "cases/01_wind_shear_basic.json";
     std::string output_dir = "results/output/";
-    bool verbose = runlog::envFlag("MMS_VERBOSE");
+    bool verbose = runlog::envFlag("OB_VERBOSE");
     OcpOptions opt;
     std::optional<double> alpha_override;
     bool no_wind_features = false;

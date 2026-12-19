@@ -4,10 +4,10 @@
 //
 //   1. Verbosity   OB::runlog::verbose()   default TRUE  (library / tests keep
 //                  their full output); src/main.cpp switches to compact unless
-//                  `--verbose` or MMS_VERBOSE=1 is given.
+//                  `--verbose` or OB_VERBOSE=1 is given.
 //   2. Stage timer OB::runlog::StageScope  RAII wall-clock per pipeline block
 //                  (HybridAstar, ID, UF, FC) → printTimingSummary() at the end.
-//   3. Profiling   MMS_SOLVER_PROFILE=1     per-IPOPT-callback and per-block
+//   3. Profiling   OB_SOLVER_PROFILE=1     per-IPOPT-callback and per-block
 //                  timings (Module 0 of EXTENSIONS/9.solver_performance.md).
 //                  When unset, nothing is measured and nothing is printed.
 //
@@ -136,7 +136,7 @@ inline void printTimingSummary(double total_s) {
 }
 
 // ── 3. Solver profiling (Module 0) ──────────────────────────────────────────
-inline bool profileEnabled() { static const bool e = envFlag("MMS_SOLVER_PROFILE"); return e; }
+inline bool profileEnabled() { static const bool e = envFlag("OB_SOLVER_PROFILE"); return e; }
 
 using Clock = std::chrono::steady_clock;
 inline double msSince(Clock::time_point t0) {

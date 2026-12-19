@@ -8,7 +8,7 @@
 #include <string>
 #include <sstream>
 #include <iomanip>
-// Copied from OptiFlightC/src/solver/solver.cpp (namespace MMS → OB); decoupled
+// Solver wrapper (IPOPT); decoupled from the use case.
 // from the aircraft InputData and from the benchmark-only global overrides.
 #include "IpIpoptApplication.hpp"
 #include "IpSolveStatistics.hpp"
@@ -23,7 +23,7 @@ public:
     std::vector<double> x_init, lb, ub, g_l, g_u, final_x, last_x;
     double final_obj = 0.0;
     bool has_last_x = false;
-    OB::runlog::CallbackProf prof;   // Module 0: filled only when MMS_SOLVER_PROFILE=1
+    OB::runlog::CallbackProf prof;   // Module 0: filled only when OB_SOLVER_PROFILE=1
     std::function<double(const std::vector<double>&)> cost;
     std::function<std::vector<double>(const std::vector<double>&)> grad_cost;
     std::function<std::vector<double>(const std::vector<double>&)> constraints;
@@ -243,7 +243,7 @@ static OB::SolverOutcome ipoptStatusToOutcome(ApplicationReturnStatus rc) {
     return o;
 }
 
-// ── Module 0: per-callback / per-block timing report (MMS_SOLVER_PROFILE=1) ──
+// ── Module 0: per-callback / per-block timing report (OB_SOLVER_PROFILE=1) ──
 static void printSolverProfile(const OB::runlog::CallbackProf& p, double solve_ms, int iters) {
     using P = OB::runlog::CallbackProf;
     static const char* names[P::COUNT] = {"f", "grad", "g", "jac", "hess"};
@@ -285,7 +285,7 @@ std::vector<double> solve_problem(
         x0, lb, ub, g_l, g_u, cost, grad_cost, constraints, jac_analytical);
     nlp->hessian = (hessian && hessian->eval) ? hessian : nullptr;
     const bool legacy_jac_buf = [] {
-        const char* e = std::getenv("MMS_LEGACY_JAC_BUF");
+        const char* e = std::getenv("OB_LEGACY_JAC_BUF");
         return e && std::string(e) == "1";
     }();
     nlp->jac_nnz_hint = legacy_jac_buf ? -1 : jac_nnz;
@@ -294,7 +294,7 @@ std::vector<double> solve_problem(
     // Print. Full IPOPT log in verbose mode (default; tests/benchmark parse it);
     // compact runs (src/main.cpp) get a one-line summary below instead.
     // IPOPT's own timing statistics (linear solver vs rest) need the full log, so they
-    // are only requested with profiling AND --verbose / MMS_VERBOSE=1.
+    // are only requested with profiling AND --verbose / OB_VERBOSE=1.
     const bool compact = !OB::runlog::verbose();
     const bool profile = OB::runlog::profileEnabled();
     app->Options()->SetIntegerValue("print_level", compact ? 0 : 5);
@@ -307,9 +307,9 @@ std::vector<double> solve_problem(
     app->Options()->SetStringValue("hessian_approximation", nlp->hessian ? "exact" : "limited-memory");
     std::cout << "  [SOLVER] Hessian: " << (nlp->hessian ? "exact (analytic, "
                  + std::to_string(nlp->hessian->rows.size()) + " non-zeros)" : std::string("L-BFGS")) << "\n";
-    // Debug aid: MMS_DERIVATIVE_TEST=1 runs IPOPT's finite-difference check of
+    // Debug aid: OB_DERIVATIVE_TEST=1 runs IPOPT's finite-difference check of
     // the gradient, the Jacobian and (with an exact Hessian) the Hessian.
-    if (const char* dt = std::getenv("MMS_DERIVATIVE_TEST"); dt && std::string(dt) == "1") {
+    if (const char* dt = std::getenv("OB_DERIVATIVE_TEST"); dt && std::string(dt) == "1") {
         app->Options()->SetStringValue("derivative_test", nlp->hessian ? "second-order" : "first-order");
         app->Options()->SetNumericValue("derivative_test_tol", 1e-4);
         app->Options()->SetStringValue("derivative_test_print_all", "no");
@@ -340,9 +340,9 @@ std::vector<double> solve_problem(
     app->Options()->SetNumericValue("mu_init",           ipopt.mu_init);
 
     // Linear solver: MUMPS fill-reducing ordering (settings: IPOPT.linear_solver;
-    // optional benchmark override via MMS_MUMPS_PIVOT_ORDER).
+    // optional benchmark override via OB_MUMPS_PIVOT_ORDER).
     int eff_mumps_order = ipopt.mumps_pivot_order;
-    if (const char* env_po = std::getenv("MMS_MUMPS_PIVOT_ORDER"); env_po && *env_po) {
+    if (const char* env_po = std::getenv("OB_MUMPS_PIVOT_ORDER"); env_po && *env_po) {
         eff_mumps_order = std::atoi(env_po);
     }
     app->Options()->SetIntegerValue("mumps_pivot_order", eff_mumps_order);

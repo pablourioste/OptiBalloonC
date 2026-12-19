@@ -2,12 +2,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  Settings — solver / discretisation / penalty configuration (settings.json)
 //
-//  Clean version of OptiFlightC/include/mms/settings.hpp. The IPOPT block keeps
+//  Balloon version. The IPOPT block keeps
 //  the same fields, defaults and JSON layout (optimization.IPOPT.{convergence,
 //  barrier, derivatives, linear_solver, warmstart}); the aircraft-specific
 //  penalties are replaced by a single balloon penalty set.
 //
-//  settings.json is looked up next to the input file (same rule as OptiFlightC).
+//  settings.json is looked up next to the input file (same rule as the base optimiser).
 //  Every key is optional: a missing key keeps the default written here.
 // ─────────────────────────────────────────────────────────────────────────────
 #include <string>

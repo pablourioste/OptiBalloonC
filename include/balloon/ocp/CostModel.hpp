@@ -1,13 +1,13 @@
 #pragma once
 // ─────────────────────────────────────────────────────────────────────────────
 //  CostModel — blended energy/time objective of the balloon OCP
-//  (adapted from OptiFlightC/include/mms/ocp/CostModel.hpp: J_fuel → J_energy)
+//  (adapted from the base optimiser: J_fuel → J_energy)
 //
 //      J = α · J_energy/J_energy_ref + (1−α) · tf/tf_ref
 //        + Σ_groups β_g · Σ_terms P_term          (smoothness / magnitude)
 //        + J_soft                                 (soft NFZ / GEO / waypoints)
 //
-//  with, in SCALED variables (same convention as OptiFlightC):
+//  with, in SCALED variables (same convention as the base optimiser):
 //      J_energy = E_{N−1} − E_0          — LINEAR in the decision vector: the
 //                 non-linearity Ė = P(v_z) lives inside DynamicsBlock, whose
 //                 exact Hessian CppAD computes; the cost needs no Hessian entry.

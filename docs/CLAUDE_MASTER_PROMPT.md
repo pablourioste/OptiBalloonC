@@ -1,6 +1,6 @@
 # SUPER PROMPT MAESTRO PARA CLAUDE — Construcción completa de `OptiBalloonC`
 
-> **Cómo usar este fichero**: Abre Claude Code dentro de `<ruta-a>/OptiBalloonC` y dile simplemente:
+> **Cómo usar este fichero**: Abre Claude Code dentro del repositorio `OptiBalloonC` y dile simplemente:
 > *"Lee y ejecuta íntegramente `CLAUDE_MASTER_PROMPT.md` paso a paso, verificando cada fase antes de pasar a la siguiente, hasta dejar el repositorio compilando, los tests en verde, la visualización lista y toda la documentación profesional en `docs/` generada."*
 
 ---
@@ -9,41 +9,41 @@
 
 Vas a construir **`OptiBalloonC`**, un optimizador de trayectorias 3D en C++17 para **globos estratosféricos navegables** (tipo *Project Loon / Aerostar / globos sonda de gran altitud*, operando en la estratosfera entre **15 km y 35 km** de altitud).
 
-Este repositorio nace como **hermano paralelo, limpio y simplificado** de **`<ruta-a>/OptiFlightC`**.
+Este repositorio nace como **hermano paralelo, limpio y simplificado** de **el repositorio base**.
 
 ### Regla de oro de arquitectura
-**NO reinventes la rueda.** Debes **reutilizar y espejar la arquitectura exacta** de `OptiFlightC` (especialmente su capa `MMS::ocp`: `VarSpace`, `TimeGrid`, `SparseTape`, `ConstraintSet`, `LagrangianHessian`, `PointwiseADBlock`, `Blocks`, `CostModel`, `windParametrization`, `polyGrid`, `geoUtils` y `solver.cpp` con IPOPT + CppAD + Qhull).
+**NO reinventes la rueda.** Debes **reutilizar y espejar la arquitectura exacta** de `el optimizador base` (especialmente su capa `ocp`: `VarSpace`, `TimeGrid`, `SparseTape`, `ConstraintSet`, `LagrangianHessian`, `PointwiseADBlock`, `Blocks`, `CostModel`, `windParametrization`, `polyGrid`, `geoUtils` y `solver.cpp` con IPOPT + CppAD + Qhull).
 
-El objetivo es que cualquier persona que conozca `OptiFlightC` se sienta inmediatamente en casa en `OptiBalloonC`, pero disfrutando de:
+El objetivo es que cualquier persona que conozca `el optimizador base` se sienta inmediatamente en casa en `OptiBalloonC`, pero disfrutando de:
 - Un código 100 % limpio (cero referencias a aviones, BADA, actitud, alerones, Dubins ni Hybrid A*).
 - Una dinámica mucho más sencilla y elegante que demuestra un fenómeno fascinante para charlas técnicas: **un globo sin propulsión horizontal que solo controla su altitud para «surfear» capas de viento con cizalladura (*stratospheric wind-surfing*)**, logrando ir de un punto $A$ a un punto $B$ y esquivar NFZs en **mínimo tiempo** y/o **mínimo consumo energético**.
-- **Documentación profesional de primer nivel** en `docs/`, con el mismo paralelismo estructural que `OptiFlightC/docs/` más un **Manual Maestro (`docs/MASTER_GUIDE.md`)** exhaustivo que explique dónde está cada cosa, cómo funciona el código internamente, cómo editarlo y cómo jugar con él.
+- **Documentación profesional de primer nivel** en `docs/`, con el mismo paralelismo estructural que el optimizador base más un **Manual Maestro (`docs/MASTER_GUIDE.md`)** exhaustivo que explique dónde está cada cosa, cómo funciona el código internamente, cómo editarlo y cómo jugar con él.
 
 ---
 
 ## 1. Rutas y entorno
 
-- **Repositorio origen (SOLO LECTURA, NO MODIFICAR NUNCA)**: `<ruta-a>/OptiFlightC`
-- **Repositorio destino (tu espacio de trabajo)**: `<ruta-a>/OptiBalloonC`
-- **Dependencias del sistema ya instaladas** (idénticas a `OptiFlightC/CMakeLists.txt`):
+- **Repositorio origen (SOLO LECTURA, NO MODIFICAR NUNCA)**: el repositorio base
+- **Repositorio destino (tu espacio de trabajo)**: `OptiBalloonC`
+- **Dependencias del sistema ya instaladas** (idénticas a el optimizador base):
   - C++17, CMake $\ge 3.14$, `pkg-config`
   - `ipopt` (`pkg_check_modules(IPOPT REQUIRED ipopt)`)
   - `qhull_r` (`pkg_check_modules(QHULL REQUIRED qhull_r)`)
   - `cppad` (`pkg_check_modules(CPPAD REQUIRED cppad)`)
-  - `nlohmann/json.hpp` (copiar desde `<ruta-a>/OptiFlightC/include/nlohmann/json.hpp`)
+  - `nlohmann/json.hpp` (copiar desde `el repositorio base/include/nlohmann/json.hpp`)
 
 ---
 
 ## 2. Física y formulación matemática exacta
 
 ### 2.1 Convención de coordenadas
-Idéntica a `OptiFlightC`:
+Idéntica a `el optimizador base`:
 - Marco local **NED** *(North-East-Down)*: $x$ = Norte [m], $y$ = Este [m], $z$ = Abajo [m].
 - **Altitud MSL (positiva hacia arriba)**: $h = -z$ [m].
 - El viento `WindDataPoint` se expresa en NED $[W_x(h), W_y(h), W_z(h)]$ [m/s] en función de la altitud $h = -z$ [m MSL].
 
 ### 2.2 Atmósfera ISA estratosférica (`include/balloon/models/atmosphere.hpp`)
-`OptiFlightC/include/mms/physics.hpp` solo cubre la troposfera ($h < 11\text{ km}$). Debes implementar la **ISA estándar multi-capa hasta 47 km**, *templated* para `T = double` y `T = CppAD::AD<double>` usando `ad::condLt` / `ad::condLe` (sin `if` sobre valores AD):
+`include/balloon/physics.hpp` solo cubre la troposfera ($h < 11\text{ km}$). Debes implementar la **ISA estándar multi-capa hasta 47 km**, *templated* para `T = double` y `T = CppAD::AD<double>` usando `ad::condLt` / `ad::condLe` (sin `if` sobre valores AD):
 1. **Troposfera** ($0 \le h \le 11\,000\text{ m}$): $T(h) = 288.15 - 0.0065\,h$, $P(h) = P_0 (T/T_0)^{g/(R \cdot 0.0065)}$.
 2. **Tropopausa isoterma** ($11\,000 < h \le 20\,000\text{ m}$): $T(h) = 216.65\text{ K}$, $P(h) = P_{11} \exp\left(-\frac{g(h - 11000)}{R \cdot 216.65}\right)$.
 3. **Estratosfera inferior** ($20\,000 < h \le 32\,000\text{ m}$): $L_2 = -0.001\text{ K/m}$, $T(h) = 216.65 + 0.001(h - 20000)$, $P(h) = P_{20} (T/216.65)^{g/(R \cdot L_2)}$.
@@ -51,7 +51,7 @@ Idéntica a `OptiFlightC`:
 5. **Densidad**: $\rho(h) = P(h) / (R \cdot T(h))$.
 
 ### 2.3 Perfil de viento $C^\infty$ por capas de altitud
-Copiar **exactamente** `evalSmoothWindProfile<T>` y `WindProfile` de `<ruta-a>/OptiFlightC/include/mms/windParametrization.hpp` y `src/models/windParametrization.cpp`.
+Copiar **exactamente** `evalSmoothWindProfile<T>` y `WindProfile` de `el repositorio base/include/balloon/windParametrization.hpp` y `src/models/windParametrization.cpp`.
 - Permitir configurar `max_half_width_m` (por defecto p.ej. `150.0` m para capas estratosféricas de varios kilómetros, en lugar de `5.0` m, para que las transiciones entre capas tengan derivadas muy suaves y bien condicionadas para la Hessiana exacta de IPOPT).
 
 ### 2.4 Dinámica del globo (`include/balloon/models/dynamicsBalloon.hpp`)
@@ -73,14 +73,14 @@ Implementar **Nivel 1 (por defecto, 4 estados, 1 control)** — globo de sobrepr
 *(Opcional / bonus limpio)*: Dejar preparada la estructura de `BalloonModel` (masa, volumen, $C_D A$, $v_{z,\max}$, $h_{\min}, h_{\max}$, $E_{\max}$, $P_{\text{avionics}}, c_1, c_2$) para que un lector pueda ampliar fácilmente a Nivel 2 (5 estados con $\dot{v}_z$ y flotabilidad) siguiendo la guía en `docs/`.
 
 ### 2.5 Discretización y derivadas automáticas (`dynJacBalloon.hpp`)
-- Colocación directa **trapezoidal** idéntica a `OptiFlightC/include/mms/dynJacUF07.hpp`:
+- Colocación directa **trapezoidal** idéntica a `include/balloon/dynJacUF07.hpp`:
   $$r_k = \frac{\mathbf{z}_{k+1} - \mathbf{z}_k - \frac{\Delta t}{2}\left(f(\mathbf{z}_k, \mathbf{u}_k) + f(\mathbf{z}_{k+1}, \mathbf{u}_{k+1})\right)}{\mathbf{r}_{\text{scale}}} = 0$$
 - Entradas del tape CppAD (`n = 1 + 2*(4 + 1) = 11`, salidas `m = 4`):
   `[tf | z_k(4) | u_k(1) | z_{k+1}(4) | u_{k+1}(1)]`
 - Usar **`StepTapeDerivs` y `SparseTape`** exactamente igual que en `dynJacUF07.hpp` (`ForSparseJac`, `RevSparseHes`, `jacobianInto`, `hessianInto`), alimentando directamente a `DynamicsBlock` y `LagrangianHessian`.
 
 ### 2.6 Función objetivo (`CostModel`)
-Misma arquitectura que `OptiFlightC/include/mms/ocp/CostModel.hpp`:
+Misma arquitectura que `include/balloon/ocp/CostModel.hpp`:
 $$J = \alpha \frac{J_{\text{energy}}}{J_{\text{energy,ref}}} + (1 - \alpha) \frac{t_f}{t_{f,\text{ref}}} + \beta_u \sum_{k=0}^{N-2} w_{\Delta u}\frac{(u_{k+1} - u_k)^2}{\Delta t_{\text{nom}}} + \beta_x P_{\text{state}} + J_{\text{soft}}$$
 donde:
 - $J_{\text{energy}} = E_{N-1} - E_0$ (o integral trapezoidal de $\dot{E}$, con su gradiente y Hessiana exactos en `CostModel`; usar $E_{N-1} - E_0$ es **lineal** en el vector de decisión porque la no-linealidad ya está dentro de `DynamicsBlock` y su Hessiana exacta la calcula CppAD automáticamente — ¡limpísimo y 100 % exacto!).
@@ -91,38 +91,38 @@ donde:
 - Mantener `calibrateFixed(tf_ref, energy_ref)` y `DomainSoftCost` (NFZ/GEO/waypoints suaves).
 
 ### 2.7 Restricciones (`ConstraintSet`)
-Bloques de `OptiFlightC/include/mms/ocp/Blocks.hpp` reutilizados:
+Bloques de `include/balloon/ocp/Blocks.hpp` reutilizados:
 1. `PinBlock("Initial")`: fija $x_0, y_0, z_0, E_0 = 0$.
 2. `PinBlock("Final")`: fija $x_{N-1}, y_{N-1}$ (y $z_{N-1}$ solo si `end.coord.alt` está presente en `input.json`; si es `null`, la altitud final queda libre dentro de $[h_{\min}, h_{\max}]$).
 3. `DynamicsBlock`: defectos trapezoidales de los 4 estados + Jacobiano/Hessiana vía `DynJacBalloon`.
-4. `NfzBlock`: zonas prohibidas 3D (usando `polyGrid` + Qhull, copiadas de `OptiFlightC`).
+4. `NfzBlock`: zonas prohibidas 3D (usando `polyGrid` + Qhull, copiadas de `el optimizador base`).
 5. `GeoBlock`: geocerca 3D opcional.
 6. `WpPosBlock`: waypoints intermedios duros opcionales (con soporte multifase de `TimeGrid`).
 7. Cotas de caja (`lb`, `ub`): $h = -z \in [h_{\min}, h_{\max}]$, $v_z \in [-v_{z,\max}, v_{z,\max}]$, $E \in [0, E_{\max}]$, $t_f \in [t_{f,\min}, t_{f,\max}]$.
 
 ---
 
-## 3. Mapa exacto de migración desde `OptiFlightC`
+## 3. Mapa exacto de migración desde `el optimizador base`
 
-### Copiar directamente (adaptando namespace `MMS` → `OptiBalloon` o manteniendo `OB::ocp` limpio)
-1. `include/mms/ocp/VarSpace.hpp` → `include/balloon/ocp/VarSpace.hpp`
-2. `include/mms/ocp/TimeGrid.hpp` → `include/balloon/ocp/TimeGrid.hpp`
-3. `include/mms/ocp/SparseTape.hpp` → `include/balloon/ocp/SparseTape.hpp`
-4. `include/mms/ocp/ConstraintSet.hpp` + `src/ocp/ConstraintSet.cpp`
-5. `include/mms/ocp/Hessian.hpp` + `src/ocp/Hessian.cpp`
-6. `include/mms/windParametrization.hpp` + `src/models/windParametrization.cpp`
-7. `include/mms/constraints/polyGrid.hpp`, `polyUtils.hpp`, `waypointUtils.hpp` + sus `.cpp` en `src/models/constraints/`
-8. `include/mms/geoUtils.hpp` + `src/models/geodetic.cpp`
-9. `include/mms/mathUtils.hpp`, `include/mms/runLog.hpp`, `include/nlohmann/json.hpp`
-10. `include/mms/solver.hpp` + `src/solver/solver.cpp` (desacoplar de `InputData` específico de avión si hace falta)
+### Copiar directamente (adaptando namespace `OB`)
+1. `include/balloon/ocp/VarSpace.hpp` → `include/balloon/ocp/VarSpace.hpp`
+2. `include/balloon/ocp/TimeGrid.hpp` → `include/balloon/ocp/TimeGrid.hpp`
+3. `include/balloon/ocp/SparseTape.hpp` → `include/balloon/ocp/SparseTape.hpp`
+4. `include/balloon/ocp/ConstraintSet.hpp` + `src/ocp/ConstraintSet.cpp`
+5. `include/balloon/ocp/Hessian.hpp` + `src/ocp/Hessian.cpp`
+6. `include/balloon/windParametrization.hpp` + `src/models/windParametrization.cpp`
+7. `include/balloon/constraints/polyGrid.hpp`, `polyUtils.hpp`, `waypointUtils.hpp` + sus `.cpp` en `src/models/constraints/`
+8. `include/balloon/geoUtils.hpp` + `src/models/geodetic.cpp`
+9. `include/balloon/mathUtils.hpp`, `include/balloon/runLog.hpp`, `include/nlohmann/json.hpp`
+10. `include/balloon/solver.hpp` + `src/solver/solver.cpp` (desacoplar de `InputData` específico de avión si hace falta)
 
 ### Adaptar manteniendo estructura paralela
-1. `include/mms/ocp/Blocks.hpp` + `src/ocp/Blocks.cpp` → conservar `TrajCol`, `PositionCols`, `PinBlock`, `DynamicsBlock`, `NfzBlock`, `GeoBlock`, `WpPosBlock`; quitar `HeadingBlock`, `WpAttBlock`, `WpSpeedBlock`, `DemBlock`.
-2. `include/mms/ocp/CostModel.hpp` + `src/ocp/CostModel.cpp` → cambiar `J_fuel` por `J_energy` ($E_{N-1} - E_0$), manteniendo `smoothness`, `magnitude`, `DomainSoftCost`, `Breakdown`, `calibrateFixed`.
-3. `include/mms/ocp/PointwiseAD.hpp` → usar `atmosphere.hpp` en lugar de `physics.hpp` y quitar `windBody`.
-4. `include/mms/dynJacUF07.hpp` → crear `include/balloon/models/dynJacBalloon.hpp`.
+1. `include/balloon/ocp/Blocks.hpp` + `src/ocp/Blocks.cpp` → conservar `TrajCol`, `PositionCols`, `PinBlock`, `DynamicsBlock`, `NfzBlock`, `GeoBlock`, `WpPosBlock`; quitar `HeadingBlock`, `WpAttBlock`, `WpSpeedBlock`, `DemBlock`.
+2. `include/balloon/ocp/CostModel.hpp` + `src/ocp/CostModel.cpp` → cambiar `J_fuel` por `J_energy` ($E_{N-1} - E_0$), manteniendo `smoothness`, `magnitude`, `DomainSoftCost`, `Breakdown`, `calibrateFixed`.
+3. `include/balloon/ocp/PointwiseAD.hpp` → usar `atmosphere.hpp` en lugar de `physics.hpp` y quitar `windBody`.
+4. `include/balloon/dynJacUF07.hpp` → crear `include/balloon/models/dynJacBalloon.hpp`.
 5. `src/use_cases/usecase7/useCase7direct_UF.cpp` → crear `src/use_cases/balloonDirectOCP.cpp` (limpio, bien comentado, ~200 líneas).
-6. `include/mms/inputData.hpp`, `src/preprocessing/checkInput.cpp`, `include/mms/settings.hpp`, `src/models/readSettings.cpp`, `src/main.cpp` → versiones limpias en `include/balloon/io/` y `src/io/`.
+6. `include/balloon/inputData.hpp`, `src/preprocessing/checkInput.cpp`, `include/balloon/settings.hpp`, `src/models/readSettings.cpp`, `src/main.cpp` → versiones limpias en `include/balloon/io/` y `src/io/`.
 
 ### NO copiar (descartar)
 `aircraft.*`, `dynamics.*`, `dynamicsTemplated.hpp`, `dynJac{UF,FC}*`, `trimSolver.*`, `analyticControl*`, `dubins*`, `orbit*`, `HybridAstar/*`, `ufFcConverters.*`, `warmstartInverseDynamics.*`, `constraints{UF,FC}.*`, `Envelopes.hpp`, `status/*`, `DEM*`.
@@ -161,11 +161,11 @@ Ejecuta las fases **en orden estricto**. No pases a la siguiente fase hasta que 
 - **Puerta 2**: `tests/test_derivatives.cpp` construye un problema pequeño ($N = 12$) y ejecuta:
   - `cs.checkJacobian(x0s, 1e-6, 1e-4, true)` → **0 errores**.
   - `lag.check(x0s, 1.0, lambda, 1e-6, 1e-4, true)` → **0 errores**.
-  - Verificar que `MMS_SPARSE_AD=0` y `MMS_SPARSE_AD=1` dan resultados idénticos a precisión de máquina.
+  - Verificar que `OB_SPARSE_AD=0` y `OB_SPARSE_AD=1` dan resultados idénticos a precisión de máquina.
 
 ### Fase 3 — CostModel, I/O y `balloonDirectOCP.cpp`
 - Implementar `CostModel`, `readInput`, `readSettings`, `outputWriter` (exportando `trajectory.json` y `trajectory.csv` con `t, x, y, z, alt_m, lat, lon, E_kj, vz_cmd, wx, wy, wz`) y `balloonDirectOCP.cpp`.
-- Implementar `main.cpp` con CLI idéntica a `OptiFlightC`:
+- Implementar `main.cpp` con CLI idéntica a `el optimizador base`:
   `./build/optiballoon --input_path cases/01_wind_shear_basic.json --output_dir results/case01 [--verbose]`
 - Crear `cases/settings.json` y `cases/01_wind_shear_basic.json`:
   - Ejemplo sugerido: vuelo de ~60–100 km hacia el Noreste (p.ej. desde `lat=41.40, lon=2.16, alt=18000` hasta `lat=41.90, lon=2.80`), con perfil de viento por capas:
@@ -195,22 +195,22 @@ Ejecuta las fases **en orden estricto**. No pases a la siguiente fase hasta que 
 
 ## 5. Fase 6 — Documentación profesional completa en `docs/` (REQUISITO CRÍTICO)
 
-Al terminar el código y verificar que todo compila y pasa los tests, debes generar en `<ruta-a>/OptiBalloonC/docs/` una **suite documental completa y profesional**, siguiendo **exactamente el mismo paralelismo estructural** que `<ruta-a>/OptiFlightC/docs/`, más un **Manual Maestro integral (`docs/MASTER_GUIDE.md`)**.
+Al terminar el código y verificar que todo compila y pasa los tests, debes generar en `docs/` una **suite documental completa y profesional**, siguiendo **exactamente el mismo paralelismo estructural** que `el repositorio base/docs/`, más un **Manual Maestro integral (`docs/MASTER_GUIDE.md`)**.
 
-### 5.1 Ficheros obligatorios en `docs/` (paralelismo exacto con `OptiFlightC/docs/`)
+### 5.1 Ficheros obligatorios en `docs/` (paralelismo exacto con el optimizador base)
 
-| Fichero en `OptiBalloonC/docs/` | Paralelo en `OptiFlightC/docs/` | Contenido obligatorio |
+| Fichero en `OptiBalloonC/docs/` | Paralelo en el optimizador base | Contenido obligatorio |
 | :--- | :--- | :--- |
 | **`docs/MASTER_GUIDE.md`** | *(Nuevo — Manual Maestro)* | **Guía profesional completa (el manual definitivo del repositorio)**: ver sección 5.2 abajo. |
 | `docs/0.examples.md` | `0.examples.md` | Recorrido detallado de los 3 escenarios (`01_wind_shear_basic`, `02_pareto_time_energy`, `03_nfz_avoidance_3d`), comandos exactos, tablas de resultados reales obtenidos (iteraciones, CPU, $t_f$, $E_f$) e interpretación física. |
 | `docs/1.input_output.md` | `1.input_output.md` | Esquema completo campo por campo de `input.json`, `balloon.json` (`data/*.json`), y `trajectory.json` / `trajectory.csv`, con unidades, valores por defecto y ejemplos válidos. |
-| `docs/2.use_cases.md` | `2.use_cases.md` | Formulación matemática completa del OCP (`balloonDirectOCP`), estados, controles, cotas, escalado `VarSpace`, función objetivo, restricciones y comparación lado a lado con `UC-OP-UF-07` de `OptiFlightC`. |
+| `docs/2.use_cases.md` | `2.use_cases.md` | Formulación matemática completa del OCP (`balloonDirectOCP`), estados, controles, cotas, escalado `VarSpace`, función objetivo, restricciones y comparación lado a lado con `UC-OP-UF-07` de `el optimizador base`. |
 | `docs/3.initial_guess.md` | `3.warm_start.md` | Cómo se construye el *initial guess* $x_0$ del globo, por qué no se usa Hybrid A* aquí, cómo evitar mínimos locales con múltiples capas de viento y cómo añadir un warm-start multi-altitud. |
 | `docs/4.settings.md` | `4.settings.md` | Referencia completa de `cases/settings.json` (parámetros de IPOPT, `hessian_approximation`, `mu_strategy`, pesos `beta_control`/`beta_state`, buffer NFZ, tolerancias). |
 | `docs/5.physics_and_atmosphere.md` | *(sustituye a `5.status.md`)* | Física de globos estratosféricos, por qué estratosfera y no exosfera, atmósfera ISA multi-capa 0–47 km, perfil de viento $C^\infty$ hiperbólico, y guía para pasar de Nivel 1 (4 estados) a Nivel 2 (5 estados con flotabilidad/arrastre). |
-| `docs/6.verification_system.md` | `6.verification_system.md` | Cómo funciona el sistema de verificación: `ConstraintSet::checkJacobian()`, `LagrangianHessian::check()`, `MMS_SPARSE_AD=0/1`, `MMS_DERIVATIVE_TEST=1` y batería `tests/`. |
+| `docs/6.verification_system.md` | `6.verification_system.md` | Cómo funciona el sistema de verificación: `ConstraintSet::checkJacobian()`, `LagrangianHessian::check()`, `OB_SPARSE_AD=0/1`, `OB_DERIVATIVE_TEST=1` y batería `tests/`. |
 | `docs/7.guidelines.md` | `7.guidelines.md` | Convenciones de código, reglas para escribir functores CppAD-safe (prohibido `if` sobre valores AD, uso de `ad::condGt`, suavizado de $|u|$), buenas prácticas de escalado. |
-| `docs/8.optimizer_pipeline.md` | `8.optimizer_pipeline.md` | Diagrama ASCII/Mermaid completo del pipeline `VarSpace → CostModel → ConstraintSet → DynamicsBlock/SparseTape → LagrangianHessian → IPOPT → Output`, paralelo al de `OptiFlightC`. |
+| `docs/8.optimizer_pipeline.md` | `8.optimizer_pipeline.md` | Diagrama ASCII/Mermaid completo del pipeline `VarSpace → CostModel → ConstraintSet → DynamicsBlock/SparseTape → LagrangianHessian → IPOPT → Output`, paralelo al de `el optimizador base`. |
 | `docs/9.build_and_cli_reference.md` | `9.build_and_cli_reference.md` | Instalación de dependencias, compilación Release/Debug, variables de entorno, flags CLI de `optiballoon`, `tests` y `viz/plot_balloon_3d.py`. |
 
 ### 5.2 Requisitos específicos del Manual Maestro (`docs/MASTER_GUIDE.md`)
@@ -219,7 +219,7 @@ Al terminar el código y verificar que todo compila y pasa los tests, debes gene
 
 1. **Mapa completo del repositorio («Dónde está cada cosa»)**:
    - Árbol comentado fichero por fichero.
-   - Tabla de correspondencia **1-a-1** entre `OptiFlightC` y `OptiBalloonC` (qué se copió igual, qué se simplificó y por qué).
+   - Tabla de correspondencia **1-a-1** entre `el optimizador base` y `OptiBalloonC` (qué se copió igual, qué se simplificó y por qué).
 2. **Cómo funciona internamente paso a paso**:
    - Recorrido trazado desde `main()` hasta el resultado final de IPOPT, explicando cómo fluyen los datos por `VarSpace`, `DynJacBalloon`, `SparseTape`, `DynamicsBlock`, `CostModel`, `ConstraintSet` y `LagrangianHessian`.
    - Explicación clara de por qué la Hessiana exacta con `SparseTape` hace que el número de iteraciones sea casi independiente de $N$.

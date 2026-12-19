@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(optiballoon VERSION 0.1.0 LANGUAGES CXX)
 
-# Mirrors OptiFlightC/CMakeLists.txt: same dependencies, same Release default.
+# Dependencies: IPOPT, qhull_r and CppAD (via pkg-config). Release by default.
 option(BUILD_TESTS "Build the test executable" ON)
 
 add_definitions(-DHAVE_STDDEF_H)

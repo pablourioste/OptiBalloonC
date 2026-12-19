@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  PointwiseADBlock — per-node algebraic constraints differentiated by CppAD
 //
-//  Copied from OptiFlightC/include/mms/ocp/PointwiseAD.hpp (namespace MMS → OB).
+//  Utility (namespace OB).
 //
 //  Many path constraints are a small function of the variables of ONE node:
 //      g_k = F(vars at node k),   k = 0 … N−1
@@ -46,7 +46,7 @@ namespace ad {
 using namespace ::OB::ad;
 
 // ISA density 0–47 km (troposphere + tropopause + stratosphere), CppAD-safe.
-// OptiFlightC: troposphere-only Physics formula; OptiBalloonC: atmosphere.hpp.
+// the base optimiser: troposphere-only Physics formula; OptiBalloonC: atmosphere.hpp.
 template <class T>
 T rho(const T& altitude) {
     return ::OB::atmosphere::density(altitude);
@@ -60,7 +60,7 @@ std::array<T, 3> wind(const T& altitude, const std::vector<OB::WindDataPoint>& p
     return OB::evalSmoothWindProfile<T>(altitude, pts, max_half_width_m);
 }
 
-// (OptiFlightC's windBody(phi, theta, psi, …) was removed: a balloon has no body attitude.)
+// (the base optimiser's windBody(phi, theta, psi, …) was removed: a balloon has no body attitude.)
 
 } // namespace ad
 

@@ -5,6 +5,7 @@
 ![AD](https://img.shields.io/badge/derivadas-CppAD%20(exactas)-green)
 ![Tests](https://img.shields.io/badge/tests-23%2F23-brightgreen)
 ![Estado](https://img.shields.io/badge/estado-investigaci%C3%B3n-orange)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
 ![UPC](https://img.shields.io/badge/UPC-ESEIAAT-orange)
 
 **Optimizador de trayectorias de globos estratosféricos de superpresión.** Calcula cómo debe cambiar de altitud un globo para ir de A a B usando solo el viento, minimizando el tiempo, la energía de la bomba del *ballonet* o un compromiso entre ambos. Es el *stratospheric wind-surfing* de Loon formulado como un problema de control óptimo, pensado para misiones como la meteorología de gran altitud.
@@ -24,7 +25,7 @@
 - Colocación directa trapezoidal, diferenciación automática con **CppAD** (cintas con drivers dispersos coloreados), **Hessiana exacta del Lagrangiano** e **IPOPT** + MUMPS.
 - Objetivo ponderado **tiempo ↔ energía** (α), zonas prohibidas (**NFZ**) 3D y *initial guess* que resuelve la combinatoria de capas antes de optimizar.
 
-La arquitectura replica la de **OptiFlightC** (optimizador de trayectorias de aeronaves): la misma capa `ocp/`, el mismo solver, la misma CLI y el mismo sistema de verificación de derivadas.
+Usa una capa `ocp/` genérica (variables, bloques de restricciones, Hessiana exacta), IPOPT como solver y un sistema de verificación de derivadas, reutilizables para otros problemas de control óptimo.
 
 ## Galería
 
@@ -108,11 +109,17 @@ tests/      modelos · derivadas · escenarios  viz/        visualizador 3D (plo
 scripts/    barrido de Pareto                 docs/       documentación y figuras (docs/img)
 ```
 
+## Proyectos relacionados
+
+- **[uavtraj-opt](https://github.com/pablourioste/uavtraj-opt)**: planificación óptima de trayectorias 3D de un UAV de ala fija (tiempo/combustible mínimos, arranque en caliente con Hybrid A\*, colocación directa e IPOPT). Comparte con OptiBalloonC el mismo núcleo de control óptimo.
+
 ## Licencia
 
-Pendiente de definir. El repositorio reutiliza componentes del motor de optimización de OptiFlightC (`ocp/`, `SparseTape`, wrapper de IPOPT), por lo que la licencia y la publicación dependen de los derechos sobre ese código.
+[MIT](LICENSE) © 2026 Pablo Urioste.
 
 ## Cita
+
+Ver también [CITATION.cff](CITATION.cff) (el botón «Cite this repository» de GitHub lo usa).
 
 ```bibtex
 @software{urioste_optiballoonc_2026,

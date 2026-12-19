@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "OptiBalloonC: optimal trajectory planning for stratospheric superpressure balloons"
+type: software
+authors:
+  - family-names: Urioste
+    given-names: Pablo
+    affiliation: "Universitat Politècnica de Catalunya (ESEIAAT)"
+repository-code: "https://github.com/pablourioste/OptiBalloonC"
+license: MIT
+date-released: "2026-12-19"
+keywords:
+  - optimal control
+  - trajectory optimization
+  - stratospheric balloon
+  - IPOPT
+  - CppAD

@@ -1,4 +1,4 @@
-// DomainSoftCost: copied verbatim from OptiFlightC/src/ocp/CostModel.cpp.
+// DomainSoftCost: copied verbatim from the base optimiser
 // CostModel: J_fuel (bilinear T·V) replaced by the linear J_energy = E_{N−1} − E_0.
 #include "balloon/ocp/CostModel.hpp"
 

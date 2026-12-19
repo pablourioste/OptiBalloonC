@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  readInput / transformInputDataToNed — input.json → InputData
-//  (clean balloon version of the parser in OptiFlightC/include/mms/inputData.hpp)
+//  (clean balloon version of the parser in the base optimiser)
 // ─────────────────────────────────────────────────────────────────────────────
 #include "balloon/io/inputData.hpp"
 
@@ -60,7 +60,7 @@ void readInput(const std::string& path, InputData& in) {
     in.model_name  = j.value("model_name", in.model_name);
     if (j.contains("N") && j["N"].is_number_integer()) in.N = j["N"].get<int>();
 
-    // 2. Cost knobs (same names and clamping as OptiFlightC)
+    // 2. Cost knobs (same names and clamping as the base optimiser)
     in.control_time_fuel = std::clamp(j.value("control_time_fuel", 0.0), 0.0, 1.0);
     in.beta_control      = std::clamp(j.value("beta_control", in.beta_control), 0.0, 1.0);
     in.beta_state        = std::clamp(j.value("beta_state", in.beta_state), 0.0, 1.0);
@@ -130,7 +130,7 @@ void readInput(const std::string& path, InputData& in) {
     }
     in.wind.setFeatures(std::move(feats));
 
-    // 5. Constraints: intermediate points, NFZ, Geo (same keys as OptiFlightC)
+    // 5. Constraints: intermediate points, NFZ, Geo (same keys as the base optimiser)
     if (j.contains("constraints_def")) {
         const auto& c = j["constraints_def"];
         if (c.contains("intermediate_points") && c["intermediate_points"].is_array()) {
