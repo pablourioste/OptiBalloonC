@@ -10,6 +10,8 @@
 
 **Optimizador de trayectorias de globos estratosféricos de superpresión.** Calcula cómo debe cambiar de altitud un globo para ir de A a B usando solo el viento, minimizando el tiempo, la energía de la bomba del *ballonet* o un compromiso entre ambos. Es el *stratospheric wind-surfing* de Loon formulado como un problema de control óptimo, pensado para misiones como la meteorología de gran altitud.
 
+> **Agradecimientos.** OptiBalloonC es una extensión/particularización de OptiFlightC (repositorio privado, por eso no se enlaza).
+
 <p align="center">
   <img src="docs/img/06_vortex_gyre_3d.png" width="70%" alt="Caso 06: el globo rodea en U un giro ciclónico 3D entre A y B">
 </p>
@@ -112,6 +114,10 @@ scripts/    barrido de Pareto                 docs/       documentación y figur
 ## Proyectos relacionados
 
 - **[uavtraj-opt](https://github.com/pablourioste/uavtraj-opt)**: planificación óptima de trayectorias 3D de un UAV de ala fija (tiempo/combustible mínimos, arranque en caliente con Hybrid A\*, colocación directa e IPOPT). Comparte con OptiBalloonC el mismo núcleo de control óptimo.
+
+## Agradecimientos
+
+OptiBalloonC es una extensión/particularización de OptiFlightC (repositorio privado). Si usas este software, cita también OptiFlightC.
 
 ## Licencia
 
