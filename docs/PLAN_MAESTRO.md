@@ -61,7 +61,7 @@ $$J = \alpha \frac{J_{\text{consumo}}}{J_{\text{consumo,ref}}} + (1 - \alpha) \f
 
 ## 2. Arquitectura y flujo del optimizador
 
-El flujo de datos será **idéntico** al pipeline `MMS::ocp` documentado en [8.optimizer_pipeline.md](file:///home/pablo_urioste/projects/OptiFlightC/docs/8.optimizer_pipeline.md), pero simplificado a un único caso de uso limpio:
+El flujo de datos será **idéntico** al pipeline `MMS::ocp` documentado en 8.optimizer_pipeline.md (`OptiFlightC/docs/8.optimizer_pipeline.md`), pero simplificado a un único caso de uso limpio:
 
 ```mermaid
 flowchart TD
@@ -89,17 +89,17 @@ Estos módulos son completamente agnósticos al vehículo y constituyen el ~70 %
 
 | Módulo en `OptiFlightC` | Qué hace | Notas de migración |
 | :--- | :--- | :--- |
-| [VarSpace.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/ocp/VarSpace.hpp) | Gestión de columnas del vector de decisión y escalado real ↔ escalado. | Copia directa. |
-| [ConstraintSet.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/ocp/ConstraintSet.hpp) + `.cpp` | Contenedor de bloques de restricciones, `JacWriter`, `HessWriter`, `checkJacobian()`. | Copia directa. |
-| [SparseTape.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/ocp/SparseTape.hpp) | Drivers dispersos de CppAD con coloreado de columnas (`StepTapeDerivs`). | Copia directa. |
-| [TimeGrid.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/ocp/TimeGrid.hpp) | Malla temporal (soporta 1 fase o multifase si metemos waypoints duros). | Copia directa. |
-| [Hessian.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/ocp/Hessian.hpp) + `.cpp` | Ensamblado de la Hessiana exacta del Lagrangiano + `check()` contra diferencias finitas. | Copia directa. |
-| [windParametrization.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/windParametrization.hpp) + `.cpp` | **Pieza estrella**: `WindProfile` y `evalSmoothWindProfile<T>()` ($C^\infty$, CppAD-safe). | Copia directa. Ajustar `max_half_width_m` (p.ej. 100–300 m para capas estratosféricas de varios km). |
-| [polyGrid.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/constraints/polyGrid.hpp), [polyUtils.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/constraints/polyUtils.hpp) + `.cpp` | Geometría 3D de NFZ y GEO (distancias con signo vía Qhull). | Copia directa (permite NFZs 3D en un clic). |
-| [geoUtils.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/geoUtils.hpp) + `geodetic.cpp` | Conversión WGS84 (lat/lon/alt) ↔ NED local. | Copia directa. |
-| [mathUtils.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/mathUtils.hpp), [runLog.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/runLog.hpp), `nlohmann/json.hpp` | `Vec3`, helpers matemáticos, logging compacto y JSON. | Copia directa. |
-| [solver.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/solver.hpp) + `solver.cpp` | Wrapper de IPOPT (`solve_problem`, `HessianFn`, `SolverOutcome`). | Copia casi directa (limpiar referencia a `InputData` si se simplifica). |
-| [CMakeLists.txt](file:///home/pablo_urioste/projects/OptiFlightC/CMakeLists.txt) | Build C++17 con `ipopt`, `qhull_r`, `cppad`. | Copia directa renombrando el target (p.ej. `optiballoon`). |
+| VarSpace.hpp (`OptiFlightC/include/mms/ocp/VarSpace.hpp`) | Gestión de columnas del vector de decisión y escalado real ↔ escalado. | Copia directa. |
+| ConstraintSet.hpp (`OptiFlightC/include/mms/ocp/ConstraintSet.hpp`) + `.cpp` | Contenedor de bloques de restricciones, `JacWriter`, `HessWriter`, `checkJacobian()`. | Copia directa. |
+| SparseTape.hpp (`OptiFlightC/include/mms/ocp/SparseTape.hpp`) | Drivers dispersos de CppAD con coloreado de columnas (`StepTapeDerivs`). | Copia directa. |
+| TimeGrid.hpp (`OptiFlightC/include/mms/ocp/TimeGrid.hpp`) | Malla temporal (soporta 1 fase o multifase si metemos waypoints duros). | Copia directa. |
+| Hessian.hpp (`OptiFlightC/include/mms/ocp/Hessian.hpp`) + `.cpp` | Ensamblado de la Hessiana exacta del Lagrangiano + `check()` contra diferencias finitas. | Copia directa. |
+| windParametrization.hpp (`OptiFlightC/include/mms/windParametrization.hpp`) + `.cpp` | **Pieza estrella**: `WindProfile` y `evalSmoothWindProfile<T>()` ($C^\infty$, CppAD-safe). | Copia directa. Ajustar `max_half_width_m` (p.ej. 100–300 m para capas estratosféricas de varios km). |
+| polyGrid.hpp (`OptiFlightC/include/mms/constraints/polyGrid.hpp`), polyUtils.hpp (`OptiFlightC/include/mms/constraints/polyUtils.hpp`) + `.cpp` | Geometría 3D de NFZ y GEO (distancias con signo vía Qhull). | Copia directa (permite NFZs 3D en un clic). |
+| geoUtils.hpp (`OptiFlightC/include/mms/geoUtils.hpp`) + `geodetic.cpp` | Conversión WGS84 (lat/lon/alt) ↔ NED local. | Copia directa. |
+| mathUtils.hpp (`OptiFlightC/include/mms/mathUtils.hpp`), runLog.hpp (`OptiFlightC/include/mms/runLog.hpp`), `nlohmann/json.hpp` | `Vec3`, helpers matemáticos, logging compacto y JSON. | Copia directa. |
+| solver.hpp (`OptiFlightC/include/mms/solver.hpp`) + `solver.cpp` | Wrapper de IPOPT (`solve_problem`, `HessianFn`, `SolverOutcome`). | Copia casi directa (limpiar referencia a `InputData` si se simplifica). |
+| CMakeLists.txt (`OptiFlightC/CMakeLists.txt`) | Build C++17 con `ipopt`, `qhull_r`, `cppad`. | Copia directa renombrando el target (p.ej. `optiballoon`). |
 
 ---
 
@@ -107,12 +107,12 @@ Estos módulos son completamente agnósticos al vehículo y constituyen el ~70 %
 
 | Módulo en `OptiFlightC` | Qué cambia en `OptiBalloonC` | Esfuerzo |
 | :--- | :--- | :--- |
-| [Blocks.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/ocp/Blocks.hpp) + `Blocks.cpp` | Conservar `PinBlock`, `DynamicsBlock`, `NfzBlock`, `GeoBlock`, `WpPosBlock`. Eliminar `HeadingBlock`, `WpAttBlock`, `WpSpeedBlock` (un globo no tiene actitud ni rumbo propio) y `DemBlock` (opcional). | Bajo |
-| [CostModel.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/ocp/CostModel.hpp) + `CostModel.cpp` | Reemplazar el término `J_fuel = Σ dt·T̄·V̄` por el consumo del globo (`J_energy = Σ dt·(c1·sqrt(u²+ε²) + c2·u²)` o `E(N-1) - E(0)`), actualizando `value()`, `gradient()` y `hessian()`. Conservar `smoothness()`, `magnitude()`, `DomainSoftCost` y calibración. | Bajo-Medio |
-| [PointwiseAD.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/ocp/PointwiseAD.hpp) | Conservar `PointwiseADBlock<F>` intacto. Actualizar `ad::rho(altitude)` para atmósfera estratosférica y eliminar `ad::windBody()`. | Bajo |
-| [physics.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/physics.hpp) | **Importante**: hoy solo cubre troposfera (<11 km). Extender a ISA multi-capa: Troposfera (0–11 km), Tropopausa isoterma (11–20 km, $T=216.65\text{ K}$), Estratosfera inferior (20–32 km, $L=-0.001\text{ K/m}$) y Estratosfera superior (32–47 km, $L=-0.0028\text{ K/m}$), templated para `double` y `AD<double>`. | Bajo |
-| [dynJacUF07.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/dynJacUF07.hpp) | Usarlo como **plantilla estructural exacta** para crear `dynJacBalloon.hpp`. En lugar de 9 estados y 3 controles (25 entradas al tape), tendrá **4 estados y 1 control (11 entradas)** en Nivel 1 (o 5+1 = 13 en Nivel 2). | Bajo |
-| [inputData.hpp](file:///home/pablo_urioste/projects/OptiFlightC/include/mms/inputData.hpp), `checkInput.cpp`, `settings.hpp`, `main.cpp` | Limpiar campos aeronáuticos (`attitude`, `angular_speed`, `orbit`, `UF/FC`, `fuel` de avión). Dejar `start`, `end`, `wind_layers`, `NFZs`, `GEO`, `N`, `alpha` (`control_time_fuel`), `beta_control`, `beta_state`. | Bajo-Medio |
+| Blocks.hpp (`OptiFlightC/include/mms/ocp/Blocks.hpp`) + `Blocks.cpp` | Conservar `PinBlock`, `DynamicsBlock`, `NfzBlock`, `GeoBlock`, `WpPosBlock`. Eliminar `HeadingBlock`, `WpAttBlock`, `WpSpeedBlock` (un globo no tiene actitud ni rumbo propio) y `DemBlock` (opcional). | Bajo |
+| CostModel.hpp (`OptiFlightC/include/mms/ocp/CostModel.hpp`) + `CostModel.cpp` | Reemplazar el término `J_fuel = Σ dt·T̄·V̄` por el consumo del globo (`J_energy = Σ dt·(c1·sqrt(u²+ε²) + c2·u²)` o `E(N-1) - E(0)`), actualizando `value()`, `gradient()` y `hessian()`. Conservar `smoothness()`, `magnitude()`, `DomainSoftCost` y calibración. | Bajo-Medio |
+| PointwiseAD.hpp (`OptiFlightC/include/mms/ocp/PointwiseAD.hpp`) | Conservar `PointwiseADBlock<F>` intacto. Actualizar `ad::rho(altitude)` para atmósfera estratosférica y eliminar `ad::windBody()`. | Bajo |
+| physics.hpp (`OptiFlightC/include/mms/physics.hpp`) | **Importante**: hoy solo cubre troposfera (<11 km). Extender a ISA multi-capa: Troposfera (0–11 km), Tropopausa isoterma (11–20 km, $T=216.65\text{ K}$), Estratosfera inferior (20–32 km, $L=-0.001\text{ K/m}$) y Estratosfera superior (32–47 km, $L=-0.0028\text{ K/m}$), templated para `double` y `AD<double>`. | Bajo |
+| dynJacUF07.hpp (`OptiFlightC/include/mms/dynJacUF07.hpp`) | Usarlo como **plantilla estructural exacta** para crear `dynJacBalloon.hpp`. En lugar de 9 estados y 3 controles (25 entradas al tape), tendrá **4 estados y 1 control (11 entradas)** en Nivel 1 (o 5+1 = 13 en Nivel 2). | Bajo |
+| inputData.hpp (`OptiFlightC/include/mms/inputData.hpp`), `checkInput.cpp`, `settings.hpp`, `main.cpp` | Limpiar campos aeronáuticos (`attitude`, `angular_speed`, `orbit`, `UF/FC`, `fuel` de avión). Dejar `start`, `end`, `wind_layers`, `NFZs`, `GEO`, `N`, `alpha` (`control_time_fuel`), `beta_control`, `beta_state`. | Bajo-Medio |
 | `viewer/` o `utils/dashboards/` | Adaptar un script Python (Plotly 3D / Matplotlib) que pinte la trayectoria 3D $(x,y,h)$, el perfil vectorial de viento por capas de altitud, las zonas NFZ y el consumo de energía/tiempo. | Medio |
 
 ---
@@ -130,7 +130,7 @@ Estos módulos son completamente agnósticos al vehículo y constituyen el ~70 %
 
 ## 4. Estructura propuesta del nuevo repositorio (`OptiBalloonC`)
 
-Un repositorio limpio, paralelo a `OptiFlightC` (por ejemplo en `/home/pablo_urioste/projects/OptiBalloonC`), manteniendo la misma organización mental para moverse entre ambos sin fricción:
+Un repositorio limpio, paralelo a `OptiFlightC` (por ejemplo en `<ruta-a>/OptiBalloonC`), manteniendo la misma organización mental para moverse entre ambos sin fricción:
 
 ```text
 OptiBalloonC/
