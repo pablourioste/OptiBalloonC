@@ -1,6 +1,6 @@
 # SUPER PROMPT MAESTRO PARA CLAUDE — Construcción completa de `OptiBalloonC`
 
-> **Cómo usar este fichero**: Abre Claude Code dentro de `/home/pablo_urioste/projects/OptiBalloonC` y dile simplemente:
+> **Cómo usar este fichero**: Abre Claude Code dentro de `<ruta-a>/OptiBalloonC` y dile simplemente:
 > *"Lee y ejecuta íntegramente `CLAUDE_MASTER_PROMPT.md` paso a paso, verificando cada fase antes de pasar a la siguiente, hasta dejar el repositorio compilando, los tests en verde, la visualización lista y toda la documentación profesional en `docs/` generada."*
 
 ---
@@ -9,7 +9,7 @@
 
 Vas a construir **`OptiBalloonC`**, un optimizador de trayectorias 3D en C++17 para **globos estratosféricos navegables** (tipo *Project Loon / Aerostar / globos sonda de gran altitud*, operando en la estratosfera entre **15 km y 35 km** de altitud).
 
-Este repositorio nace como **hermano paralelo, limpio y simplificado** de **`/home/pablo_urioste/projects/OptiFlightC`**.
+Este repositorio nace como **hermano paralelo, limpio y simplificado** de **`<ruta-a>/OptiFlightC`**.
 
 ### Regla de oro de arquitectura
 **NO reinventes la rueda.** Debes **reutilizar y espejar la arquitectura exacta** de `OptiFlightC` (especialmente su capa `MMS::ocp`: `VarSpace`, `TimeGrid`, `SparseTape`, `ConstraintSet`, `LagrangianHessian`, `PointwiseADBlock`, `Blocks`, `CostModel`, `windParametrization`, `polyGrid`, `geoUtils` y `solver.cpp` con IPOPT + CppAD + Qhull).
@@ -23,14 +23,14 @@ El objetivo es que cualquier persona que conozca `OptiFlightC` se sienta inmedia
 
 ## 1. Rutas y entorno
 
-- **Repositorio origen (SOLO LECTURA, NO MODIFICAR NUNCA)**: `/home/pablo_urioste/projects/OptiFlightC`
-- **Repositorio destino (tu espacio de trabajo)**: `/home/pablo_urioste/projects/OptiBalloonC`
+- **Repositorio origen (SOLO LECTURA, NO MODIFICAR NUNCA)**: `<ruta-a>/OptiFlightC`
+- **Repositorio destino (tu espacio de trabajo)**: `<ruta-a>/OptiBalloonC`
 - **Dependencias del sistema ya instaladas** (idénticas a `OptiFlightC/CMakeLists.txt`):
   - C++17, CMake $\ge 3.14$, `pkg-config`
   - `ipopt` (`pkg_check_modules(IPOPT REQUIRED ipopt)`)
   - `qhull_r` (`pkg_check_modules(QHULL REQUIRED qhull_r)`)
   - `cppad` (`pkg_check_modules(CPPAD REQUIRED cppad)`)
-  - `nlohmann/json.hpp` (copiar desde `/home/pablo_urioste/projects/OptiFlightC/include/nlohmann/json.hpp`)
+  - `nlohmann/json.hpp` (copiar desde `<ruta-a>/OptiFlightC/include/nlohmann/json.hpp`)
 
 ---
 
@@ -51,7 +51,7 @@ Idéntica a `OptiFlightC`:
 5. **Densidad**: $\rho(h) = P(h) / (R \cdot T(h))$.
 
 ### 2.3 Perfil de viento $C^\infty$ por capas de altitud
-Copiar **exactamente** `evalSmoothWindProfile<T>` y `WindProfile` de `/home/pablo_urioste/projects/OptiFlightC/include/mms/windParametrization.hpp` y `src/models/windParametrization.cpp`.
+Copiar **exactamente** `evalSmoothWindProfile<T>` y `WindProfile` de `<ruta-a>/OptiFlightC/include/mms/windParametrization.hpp` y `src/models/windParametrization.cpp`.
 - Permitir configurar `max_half_width_m` (por defecto p.ej. `150.0` m para capas estratosféricas de varios kilómetros, en lugar de `5.0` m, para que las transiciones entre capas tengan derivadas muy suaves y bien condicionadas para la Hessiana exacta de IPOPT).
 
 ### 2.4 Dinámica del globo (`include/balloon/models/dynamicsBalloon.hpp`)
@@ -195,7 +195,7 @@ Ejecuta las fases **en orden estricto**. No pases a la siguiente fase hasta que 
 
 ## 5. Fase 6 — Documentación profesional completa en `docs/` (REQUISITO CRÍTICO)
 
-Al terminar el código y verificar que todo compila y pasa los tests, debes generar en `/home/pablo_urioste/projects/OptiBalloonC/docs/` una **suite documental completa y profesional**, siguiendo **exactamente el mismo paralelismo estructural** que `/home/pablo_urioste/projects/OptiFlightC/docs/`, más un **Manual Maestro integral (`docs/MASTER_GUIDE.md`)**.
+Al terminar el código y verificar que todo compila y pasa los tests, debes generar en `<ruta-a>/OptiBalloonC/docs/` una **suite documental completa y profesional**, siguiendo **exactamente el mismo paralelismo estructural** que `<ruta-a>/OptiFlightC/docs/`, más un **Manual Maestro integral (`docs/MASTER_GUIDE.md`)**.
 
 ### 5.1 Ficheros obligatorios en `docs/` (paralelismo exacto con `OptiFlightC/docs/`)
 

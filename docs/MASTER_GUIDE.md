@@ -51,7 +51,6 @@ La arquitectura copia la de **OptiFlightC**, el optimizador de aeronaves del que
 OptiBalloonC/
 ├── CMakeLists.txt                  # librería estática balloon_core + ejecutables optiballoon y tests (Release por defecto)
 ├── README.md                       # resumen ejecutivo + quickstart
-├── CLAUDE_MASTER_PROMPT.md         # especificación original del proyecto
 ├── cases/                          # escenarios de entrada (input.json) + settings.json compartido
 │   ├── settings.json               # IPOPT, penalizaciones, buffers, initial guess, checks
 │   ├── 01_wind_shear_basic.json    # A→B con dos capas útiles (Este a 18 km, Norte a 21 km)
