@@ -8,7 +8,7 @@ authors:
     given-names: Pablo
     affiliation: "Universitat Politècnica de Catalunya (ESEIAAT)"
 repository-code: "https://github.com/pablourioste/OptiBalloonC"
-license: MIT
+license: PolyForm-Noncommercial-1.0.0
 date-released: "2026-12-19"
 keywords:
   - optimal control

@@ -5,7 +5,7 @@
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
 ![Solver](https://img.shields.io/badge/NLP-IPOPT-257de0)
 ![Derivatives](https://img.shields.io/badge/derivatives-CppAD%20(exact)-2ea44f)
-[![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-yellow)](LICENSE)
 ![UPC](https://img.shields.io/badge/UPC-ESEIAAT-orange)
 
 <p align="center">
@@ -88,7 +88,7 @@ viz/     plots and animation         docs/            documentation and figures
 
 ## Citation and license
 
-Cite with [CITATION.cff](CITATION.cff). Code under the [MIT license](LICENSE).
+Cite with [CITATION.cff](CITATION.cff). Free for noncommercial use, including study and research, under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use needs written permission. `include/nlohmann/json.hpp` keeps its own MIT license (© Niels Lohmann).
 
 ---
 
