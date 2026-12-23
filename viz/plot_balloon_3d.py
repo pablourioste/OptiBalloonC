@@ -92,12 +92,12 @@ class Run:
     @property
     def label(self) -> str:
         s = self.summary
-        return f"{s['case_name']}  α={s['alpha']:.2f}" + ("  (solo viento 1-D)" if self.flat_1d else "")
+        return f"{s['case_name']}  α={s['alpha']:.2f}" + ("  (1-D wind only)" if self.flat_1d else "")
 
     @property
     def title(self) -> str:
         s = self.summary
-        return (f"{s['case_name']}{' (solo viento 1-D)' if self.flat_1d else ''} — {s['status']} in {s['iterations']} it · "
+        return (f"{s['case_name']}{' (1-D wind only)' if self.flat_1d else ''} — {s['status']} in {s['iterations']} it · "
                 f"t_f = {s['tf_s']/3600:.2f} h · E_f = {s['E_f_kj']/1e3:.2f} MJ · "
                 f"h ∈ [{s['alt_min_m']/1e3:.1f}, {s['alt_max_m']/1e3:.1f}] km · α = {s['alpha']:.2f}")
 
@@ -267,7 +267,7 @@ def plateau_labels(run: Run, lo_km: float, hi_km: float):
         n, e, _ = pts[i]["wind_speed"]
         mid = 0.5 * (pts[i]["alt"] + pts[j]["alt"]) / 1e3
         sp = math.hypot(n, e)
-        labels.append((mid, f"{arrow_glyph(n, e)} {sp:.0f} m/s" if sp >= 0.5 else "· calma"))
+        labels.append((mid, f"{arrow_glyph(n, e)} {sp:.0f} m/s" if sp >= 0.5 else "· calm"))
         i = j + 1
     return labels
 
@@ -286,7 +286,7 @@ def _plotly_volumes(fig, run: Run, row=None, col=None, show_legend=True):
         for k, v in enumerate(vols):
             E_km, N_km, A_km, segs, _ = ring_edges(v["vertices_ned"])
             hard = v.get("strictness", 1.0) >= 1.0
-            name = f"{kind} {v.get('id', k + 1)} ({'dura' if hard else 'blanda'})"
+            name = f"{kind} {v.get('id', k + 1)} ({'hard' if hard else 'soft'})"
             fig.add_trace(go.Mesh3d(x=E_km, y=N_km, z=A_km, alphahull=0, color=color,
                                     opacity=0.28 if hard else 0.14, name=name, showlegend=False,
                                     hoverinfo="name", flatshading=True), **kw)
@@ -313,7 +313,7 @@ def _plotly_wind_arrows(fig, run: Run, lo_km, hi_km, xr, yr, row=None, col=None)
         if sp < 0.5:
             continue
         ue, un = e / sp, n / sp                            # unit vector (East, North)
-        label = f"viento {a:.1f} km: N {n:+.1f} · E {e:+.1f} m/s ({sp:.1f} m/s)"
+        label = f"wind {a:.1f} km: N {n:+.1f} · E {e:+.1f} m/s ({sp:.1f} m/s)"
         for x in gx:
             for y in gy:
                 x0, y0 = x - 0.5 * L * ue, y - 0.5 * L * un
@@ -328,7 +328,7 @@ def _plotly_wind_arrows(fig, run: Run, lo_km, hi_km, xr, yr, row=None, col=None)
                     Z.append(None if p_ is None else a); txt.append(label)
     if X:
         fig.add_trace(go.Scatter3d(x=X, y=Y, z=Z, mode="lines", line=dict(color=WIND_ARROW, width=3),
-                                   opacity=0.6, name="viento (nudos)", text=txt, hoverinfo="text"), **kw)
+                                   opacity=0.6, name="wind (knots of the profile)", text=txt, hoverinfo="text"), **kw)
 
 
 def _plotly_field(fig, run: Run, lo_km, hi_km, row=None, col=None):
@@ -345,14 +345,14 @@ def _plotly_field(fig, run: Run, lo_km, hi_km, row=None, col=None):
                 continue
             fig.add_trace(go.Scatter3d(
                 x=xs, y=ys, z=[None if x is None else a for x in xs], mode="lines",
-                line=dict(color=FIELD_RAMP[k], width=3), name=f"viento 3-D · {lab}", legendgroup="campo",
+                line=dict(color=FIELD_RAMP[k], width=3), name=f"3-D wind · {lab}", legendgroup="field",
                 showlegend=first and k == len(FIELD_RAMP) - 1, hoverinfo="skip"), **kw)
         first = False
     for rx, ry, a, f in vortex_rings(run):
         if lo_km <= a <= hi_km:
             fig.add_trace(go.Scatter3d(x=rx, y=ry, z=np.full_like(rx, a), mode="lines",
                                        line=dict(color=INK_2, width=2, dash="dash"),
-                                       name=f"giro: radio de viento máx. R = {f['radius_m'] / 1e3:.0f} km "
+                                       name=f"gyre: radius of max wind R = {f['radius_m'] / 1e3:.0f} km "
                                             f"(V = {f['peak_speed_mps']:.0f} m/s)",
                                        hoverinfo="name"), **kw)
 
@@ -376,7 +376,7 @@ def _plotly_field_plan(fig, run: Run, lo_km, hi_km, row, col):
     for k, (xs, ys, lab) in enumerate(field_arrows(sl, vmax, stride=1)):
         if xs:
             fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=FIELD_RAMP[k], width=1.5),
-                                     name=f"viento {sl['alt_m'] / 1e3:.1f} km · {lab}", showlegend=False,
+                                     name=f"wind {sl['alt_m'] / 1e3:.1f} km · {lab}", showlegend=False,
                                      hoverinfo="skip"), row=row, col=col)
     for rx, ry, a, f in vortex_rings(run):
         fig.add_trace(go.Scatter(x=rx, y=ry, mode="lines", line=dict(color=INK_2, width=1.5, dash="dash"),
@@ -400,9 +400,9 @@ def _scene_layout(runs, lo_km, hi_km):
     yr = (ys.min() - pad, ys.max() + pad)
     big = max(xr[1] - xr[0], yr[1] - yr[0])
     scene = dict(
-        xaxis=dict(title="Este [km]", range=xr, gridcolor=GRID, backgroundcolor="white"),
-        yaxis=dict(title="Norte [km]", range=yr, gridcolor=GRID, backgroundcolor="white"),
-        zaxis=dict(title="altitud [km]", range=(lo_km, hi_km), gridcolor=GRID, backgroundcolor="white"),
+        xaxis=dict(title="East [km]", range=xr, gridcolor=GRID, backgroundcolor="white"),
+        yaxis=dict(title="North [km]", range=yr, gridcolor=GRID, backgroundcolor="white"),
+        zaxis=dict(title="altitude [km]", range=(lo_km, hi_km), gridcolor=GRID, backgroundcolor="white"),
         aspectmode="manual",
         aspectratio=dict(x=(xr[1] - xr[0]) / big, y=(yr[1] - yr[0]) / big, z=0.5),
         camera=dict(eye=dict(x=-0.95, y=-1.15, z=0.62)),
@@ -418,8 +418,8 @@ def plotly_single(run: Run, color_by: str, out: Path):
     fig = make_subplots(
         rows=3, cols=2, row_heights=[0.52, 0.24, 0.24], vertical_spacing=0.07, horizontal_spacing=0.08,
         specs=[[{"type": "scene", "colspan": 2}, None], [{}, {}], [{}, {}]],
-        subplot_titles=("", "altitud h(t) sobre las capas de viento", "régimen de ascenso ḣ_cmd(t) = −v_z",
-                        "energía consumida E(t)", "vista en planta (color = altitud)"))
+        subplot_titles=("", "altitude h(t) over the wind layers", "climb rate ḣ_cmd(t) = −v_z",
+                        "energy used E(t)", "plan view (colour = altitude)"))
 
     # ── 3-D trajectory ───────────────────────────────────────────────────
     if color_by == "power":
@@ -430,7 +430,7 @@ def plotly_single(run: Run, color_by: str, out: Path):
              f"<br>P = {p:.2f} kW<br>|V_g| = {g:.1f} m/s"
              for t, h, v, e, p, g in zip(run.t, run.alt_km, run.vz, run.E, run.power, run.gs)]
     fig.add_trace(go.Scatter3d(
-        x=run.east_km, y=run.north_km, z=run.alt_km, mode="lines+markers", name="trayectoria",
+        x=run.east_km, y=run.north_km, z=run.alt_km, mode="lines+markers", name="trajectory",
         line=dict(color=cval, colorscale=cscale, width=7),
         marker=dict(size=2.5, color=cval, colorscale=cscale,
                     colorbar=dict(title=ctitle, len=0.42, y=0.79, x=1.0, thickness=14)),
@@ -438,15 +438,15 @@ def plotly_single(run: Run, color_by: str, out: Path):
     # ground track (shadow) at the bottom of the box
     fig.add_trace(go.Scatter3d(x=run.east_km, y=run.north_km, z=np.full_like(run.alt_km, lo),
                                mode="lines", line=dict(color="#b3b3b3", width=3),
-                               name="traza en planta", hoverinfo="skip"), row=1, col=1)
+                               name="ground track", hoverinfo="skip"), row=1, col=1)
     fig.add_trace(go.Scatter3d(x=[run.east_km[0]], y=[run.north_km[0]], z=[run.alt_km[0]],
                                mode="markers+text", text=["A"], textposition="top center",
                                marker=dict(size=6, color=INK, symbol="circle"),
-                               name="inicio A", hoverinfo="name"), row=1, col=1)
+                               name="start A", hoverinfo="name"), row=1, col=1)
     fig.add_trace(go.Scatter3d(x=[run.east_km[-1]], y=[run.north_km[-1]], z=[run.alt_km[-1]],
                                mode="markers+text", text=["B"], textposition="top center",
                                marker=dict(size=6, color=INK, symbol="diamond"),
-                               name="destino B", hoverinfo="name"), row=1, col=1)
+                               name="goal B", hoverinfo="name"), row=1, col=1)
     _plotly_volumes(fig, run, 1, 1)
     scene, xr, yr = _scene_layout([run], lo, hi)
     _plotly_wind(fig, run, lo, hi, xr, yr, 1, 1)
@@ -484,7 +484,7 @@ def plotly_single(run: Run, color_by: str, out: Path):
     # ── plan view ────────────────────────────────────────────────────────
     a_field = _plotly_field_plan(fig, run, lo, hi, 3, 2)
     if a_field is not None:
-        _retitle(fig, "vista en planta", f"vista en planta (color = altitud) · flechas: viento a {a_field:.1f} km")
+        _retitle(fig, "plan view", f"plan view (colour = altitude) · arrows: wind at {a_field:.1f} km")
     for kind, vols, color in (("NFZ", run.nfz, NFZ_RED), ("Geo", run.geo, GEO_GREEN)):
         for v in vols:
             fx, fy = footprint(v["vertices_ned"])
@@ -495,7 +495,7 @@ def plotly_single(run: Run, color_by: str, out: Path):
     fig.add_trace(go.Scatter(x=run.east_km, y=run.north_km, mode="lines+markers",
                              line=dict(color="#b3b3b3", width=1),
                              marker=dict(size=5, color=run.alt_km, colorscale=_plotly_scale(SEQ_BLUE)),
-                             name="planta", showlegend=False, text=hover, hoverinfo="text"), row=3, col=2)
+                             name="plan", showlegend=False, text=hover, hoverinfo="text"), row=3, col=2)
     fig.add_trace(go.Scatter(x=[run.east_km[0], run.east_km[-1]], y=[run.north_km[0], run.north_km[-1]],
                              mode="markers+text", text=["A", "B"], textposition="top center",
                              marker=dict(size=9, color=INK), showlegend=False, hoverinfo="skip"),
@@ -503,10 +503,10 @@ def plotly_single(run: Run, color_by: str, out: Path):
 
     _style_2d(fig)
     fig.update_xaxes(title_text="t [h]", row=2, col=1); fig.update_yaxes(title_text="h [km]", range=(lo, hi), row=2, col=1)
-    fig.update_xaxes(title_text="t [h]", row=2, col=2); fig.update_yaxes(title_text="ḣ_cmd [m/s]  (+ sube)", row=2, col=2)
+    fig.update_xaxes(title_text="t [h]", row=2, col=2); fig.update_yaxes(title_text="ḣ_cmd [m/s]  (+ up)", row=2, col=2)
     fig.update_xaxes(title_text="t [h]", row=3, col=1); fig.update_yaxes(title_text="E [MJ]", row=3, col=1)
-    fig.update_xaxes(title_text="Este [km]", row=3, col=2)
-    fig.update_yaxes(title_text="Norte [km]", scaleanchor="x4", scaleratio=1, row=3, col=2)
+    fig.update_xaxes(title_text="East [km]", row=3, col=2)
+    fig.update_yaxes(title_text="North [km]", scaleanchor="x4", scaleratio=1, row=3, col=2)
     fig.update_layout(scene=scene, title=dict(text=run.title, font=dict(size=15, color=INK)),
                       height=1300, width=1250, template="plotly_white",
                       legend=dict(x=0.0, y=1.0, bgcolor="rgba(255,255,255,0.7)"),
@@ -539,8 +539,8 @@ def plotly_compare(runs, out: Path):
     fig = make_subplots(
         rows=3, cols=2, row_heights=[0.5, 0.25, 0.25], vertical_spacing=0.07, horizontal_spacing=0.08,
         specs=[[{"type": "scene", "colspan": 2}, None], [{}, {}], [{}, {}]],
-        subplot_titles=("", "altitud h(t)", "frente de Pareto t_f ↔ E_f",
-                        "energía consumida E(t)", "vista en planta"))
+        subplot_titles=("", "altitude h(t)", "Pareto front t_f ↔ E_f",
+                        "energy used E(t)", "plan view"))
     for i, r in enumerate(runs):
         c = SERIES[i] if i < len(SERIES) else INK_2
         g = f"run{i}"
@@ -589,15 +589,15 @@ def plotly_compare(runs, out: Path):
     _plotly_wind(fig, frun, lo, hi, xr, yr, 1, 1)
     a_field = _plotly_field_plan(fig, frun, lo, hi, 3, 2) if frun.wind_field else None
     if a_field is not None:
-        _retitle(fig, "vista en planta", f"vista en planta · flechas: viento a {a_field:.1f} km")
+        _retitle(fig, "plan view", f"plan view · arrows: wind at {a_field:.1f} km")
     _style_2d(fig)
     fig.update_xaxes(title_text="t [h]", row=2, col=1); fig.update_yaxes(title_text="h [km]", row=2, col=1)
     fig.update_xaxes(title_text="t_f [h]", row=2, col=2); fig.update_yaxes(title_text="E_f [MJ]", row=2, col=2)
     fig.update_xaxes(title_text="t [h]", row=3, col=1); fig.update_yaxes(title_text="E [MJ]", row=3, col=1)
-    fig.update_xaxes(title_text="Este [km]", row=3, col=2)
-    fig.update_yaxes(title_text="Norte [km]", scaleanchor="x4", scaleratio=1, row=3, col=2)
+    fig.update_xaxes(title_text="East [km]", row=3, col=2)
+    fig.update_yaxes(title_text="North [km]", scaleanchor="x4", scaleratio=1, row=3, col=2)
     fig.update_layout(scene=scene, height=1300, width=1250, template="plotly_white",
-                      title=dict(text="Comparación de ejecuciones — " + ", ".join(r.label for r in runs),
+                      title=dict(text="Comparison of runs — " + ", ".join(r.label for r in runs),
                                  font=dict(size=15, color=INK)),
                       legend=dict(x=0.0, y=1.0, bgcolor="rgba(255,255,255,0.7)"),
                       margin=dict(l=60, r=40, t=70, b=50))
@@ -676,6 +676,15 @@ def _mpl_ranges(runs):
     return (xs.min() - pad, xs.max() + pad), (ys.min() - pad, ys.max() + pad)
 
 
+def _mpl_box(ax3, xr, yr):
+    """Aspect ratio true in plan, neither side under 55 % of the other, zoomed to fill the panel."""
+    dx, dy = xr[1] - xr[0], yr[1] - yr[0]
+    big = max(dx, dy)
+    ax3.set_box_aspect((max(dx, 0.55 * big), max(dy, 0.55 * big), 0.42 * big), zoom=1.25)
+    ax3.xaxis.labelpad = ax3.yaxis.labelpad = 10
+    ax3.set_facecolor("white")
+
+
 def mpl_single(run: Run, color_by: str, out: Path):
     plt, LSC = _mpl()
     lo, hi = plot_band([run])
@@ -692,11 +701,11 @@ def mpl_single(run: Run, color_by: str, out: Path):
     ax3.scatter(*[[v[0], v[-1]] for v in (run.east_km, run.north_km, run.alt_km)], color=INK, s=25)
     _mpl_volumes(ax3, run)
     _mpl_wind(ax3, run, lo, hi, xr, yr)
-    ax3.set(xlim=xr, ylim=yr, zlim=(lo, hi), xlabel="Este [km]", ylabel="Norte [km]", zlabel="altitud [km]")
-    ax3.set_box_aspect(((xr[1] - xr[0]), (yr[1] - yr[0]), 0.45 * max(xr[1] - xr[0], yr[1] - yr[0])))
+    ax3.set(xlim=xr, ylim=yr, zlim=(lo, hi), xlabel="East [km]", ylabel="North [km]")
+    _mpl_box(ax3, xr, yr)
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(cval.min(), cval.max()))
-    fig.colorbar(sm, ax=ax3, shrink=0.6, label="P [kW]" if color_by == "power" else "h [km]")
-    ax3.set_title(run.title, color=INK, fontsize=11)
+    fig.colorbar(sm, ax=ax3, shrink=0.55, pad=0.12, label="P [kW]" if color_by == "power" else "altitude h [km]")
+    fig.suptitle(run.title, color=INK, fontsize=12, y=0.93)
 
     t_h = run.t / 3600
     ax = fig.add_subplot(gs[1, 0])
@@ -706,18 +715,18 @@ def mpl_single(run: Run, color_by: str, out: Path):
     ax.plot(t_h, run.alt_km, color=SERIES[0], lw=2)
     for a, lab in plateau_labels(run, lo, hi):
         ax.text(t_h[-1], a, lab + " ", ha="right", va="center", color=INK_2, fontsize=8)
-    ax.set(xlabel="t [h]", ylabel="h [km]", ylim=(lo, hi), title="altitud h(t) sobre las capas de viento")
+    ax.set(xlabel="t [h]", ylabel="h [km]", ylim=(lo, hi), title="altitude h(t) over the wind layers")
 
     ax = fig.add_subplot(gs[1, 1])
     ax.plot(t_h, run.climb, color=SERIES[0], lw=2)
     vmax = run.balloon.get("vz_max_mps")
     if vmax:
         ax.axhline(vmax, color=INK_2, ls=":", lw=1); ax.axhline(-vmax, color=INK_2, ls=":", lw=1)
-    ax.set(xlabel="t [h]", ylabel="ḣ_cmd [m/s]  (+ sube)", title="régimen de ascenso ḣ_cmd(t) = −v_z")
+    ax.set(xlabel="t [h]", ylabel="ḣ_cmd [m/s]  (+ up)", title="climb rate ḣ_cmd(t) = −v_z")
 
     ax = fig.add_subplot(gs[2, 0])
     ax.plot(t_h, run.E / 1e3, color=SERIES[0], lw=2)
-    ax.set(xlabel="t [h]", ylabel="E [MJ]", title="energía consumida E(t)")
+    ax.set(xlabel="t [h]", ylabel="E [MJ]", title="energy used E(t)")
 
     ax = fig.add_subplot(gs[2, 1])
     if run.wind_field:
@@ -729,7 +738,7 @@ def mpl_single(run: Run, color_by: str, out: Path):
     ax.scatter(run.east_km, run.north_km, c=run.alt_km, cmap=LSC.from_list("b", SEQ_BLUE), s=12, zorder=3)
     for lbl, i in (("A", 0), ("B", -1)):
         ax.annotate(lbl, (run.east_km[i], run.north_km[i]), xytext=(4, 4), textcoords="offset points")
-    ax.set(xlabel="Este [km]", ylabel="Norte [km]", title="vista en planta (color = altitud)")
+    ax.set(xlabel="East [km]", ylabel="North [km]", title="plan view (colour = altitude)")
     ax.set_aspect("equal", adjustable="datalim")
     fig.savefig(out, dpi=130, bbox_inches="tight")
     plt.close(fig)
@@ -764,13 +773,13 @@ def mpl_compare(runs, out: Path):
         _mpl_field(None, axm, frun, lo, hi)
     for v in runs[0].nfz:
         fx, fy = footprint(v["vertices_ned"]); axm.fill(fx, fy, color=NFZ_RED, alpha=0.3)
-    ax3.set(xlim=xr, ylim=yr, zlim=(lo, hi), xlabel="Este [km]", ylabel="Norte [km]", zlabel="altitud [km]")
-    ax3.set_box_aspect(((xr[1] - xr[0]), (yr[1] - yr[0]), 0.45 * max(xr[1] - xr[0], yr[1] - yr[0])))
-    ax3.legend(loc="upper left"); ax3.set_title("Comparación de ejecuciones", color=INK)
-    axh.set(xlabel="t [h]", ylabel="h [km]", title="altitud h(t)")
-    axp.set(xlabel="t_f [h]", ylabel="E_f [MJ]", title="frente de Pareto t_f ↔ E_f")
-    axe.set(xlabel="t [h]", ylabel="E [MJ]", title="energía consumida E(t)")
-    axm.set(xlabel="Este [km]", ylabel="Norte [km]", title="vista en planta"); axm.set_aspect("equal", adjustable="datalim")
+    ax3.set(xlim=xr, ylim=yr, zlim=(lo, hi), xlabel="East [km]", ylabel="North [km]")
+    _mpl_box(ax3, xr, yr)
+    ax3.legend(loc="upper left"); ax3.set_title("Comparison of runs", color=INK)
+    axh.set(xlabel="t [h]", ylabel="h [km]", title="altitude h(t)")
+    axp.set(xlabel="t_f [h]", ylabel="E_f [MJ]", title="Pareto front t_f ↔ E_f")
+    axe.set(xlabel="t [h]", ylabel="E [MJ]", title="energy used E(t)")
+    axm.set(xlabel="East [km]", ylabel="North [km]", title="plan view"); axm.set_aspect("equal", adjustable="datalim")
     fig.savefig(out, dpi=130, bbox_inches="tight")
     plt.close(fig)
     return out
@@ -814,28 +823,28 @@ def have_matplotlib() -> bool:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("result", nargs="?", help="directorio de resultados (o trajectory.json)")
-    ap.add_argument("--compare", nargs="+", metavar="DIR", help="superpone varias ejecuciones (frente de Pareto)")
+    ap.add_argument("result", nargs="?", help="results folder (or trajectory.json)")
+    ap.add_argument("--compare", nargs="+", metavar="DIR", help="overlay several runs (Pareto front)")
     ap.add_argument("--color", choices=("altitude", "power"), default="altitude",
-                    help="color de la trayectoria 3-D (por defecto: altitude)")
+                    help="colour of the 3-D trajectory (default: altitude)")
     ap.add_argument("--backend", choices=("auto", "plotly", "matplotlib"), default="auto")
-    ap.add_argument("--out", help="fichero de salida (por defecto: <dir>/trajectory_3d.html|png; con "
-                                  "--compare, <padre del primer DIR>/compare_3d.html|png)")
-    ap.add_argument("--show", action="store_true", help="abre el resultado en el navegador")
+    ap.add_argument("--out", help="output file (default: <dir>/trajectory_3d.html|png; with "
+                                  "--compare, <parent of the first DIR>/compare_3d.html|png)")
+    ap.add_argument("--show", action="store_true", help="open the result in the browser")
     a = ap.parse_args(argv)
     if not a.result and not a.compare:
-        ap.error("indica un directorio de resultados o --compare DIR [DIR ...]")
+        ap.error("give a results folder or --compare DIR [DIR ...]")
 
     backend = a.backend
     if backend == "auto":
         backend = "plotly" if have_plotly() else "matplotlib"
         if backend == "matplotlib":
-            print("[viz] plotly no disponible → matplotlib (PNG estático)", file=sys.stderr)
+            print("[viz] plotly not available → matplotlib (static PNG)", file=sys.stderr)
     elif backend == "plotly" and not have_plotly():
-        print("[viz] plotly no instalado: pip install -r viz/requirements.txt", file=sys.stderr)
+        print("[viz] plotly not installed: pip install -r viz/requirements.txt", file=sys.stderr)
         return 1
     if backend == "matplotlib" and not have_matplotlib():
-        print("[viz] ni plotly ni matplotlib están instalados:\n"
+        print("[viz] neither plotly nor matplotlib is installed:\n"
               "      python3 -m venv .venv && .venv/bin/pip install -r viz/requirements.txt\n"
               "      .venv/bin/python viz/plot_balloon_3d.py ...", file=sys.stderr)
         return 1

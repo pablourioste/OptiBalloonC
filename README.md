@@ -1,137 +1,95 @@
 # OptiBalloonC
 
+**Optimal trajectories for stratospheric balloons that steer only by choosing their altitude.**
+
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
-![Solver](https://img.shields.io/badge/NLP-IPOPT-blue)
-![AD](https://img.shields.io/badge/derivadas-CppAD%20(exactas)-green)
-![Tests](https://img.shields.io/badge/tests-23%2F23-brightgreen)
-![Estado](https://img.shields.io/badge/estado-investigaci%C3%B3n-orange)
-[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-yellow.svg)](LICENSE)
+![Solver](https://img.shields.io/badge/NLP-IPOPT-257de0)
+![Derivatives](https://img.shields.io/badge/derivatives-CppAD%20(exact)-2ea44f)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 ![UPC](https://img.shields.io/badge/UPC-ESEIAAT-orange)
 
-**Optimizador de trayectorias de globos estratosféricos de superpresión.** Calcula cómo debe cambiar de altitud un globo para ir de A a B usando solo el viento, minimizando el tiempo, la energía de la bomba del *ballonet* o un compromiso entre ambos. Es el *stratospheric wind-surfing* de Loon formulado como un problema de control óptimo, pensado para misiones como la meteorología de gran altitud.
-
-> **Agradecimientos.** OptiBalloonC es una extensión/particularización de OptiFlightC (repositorio privado, por eso no se enlaza).
-
 <p align="center">
-  <img src="docs/img/06_vortex_gyre_3d.png" width="70%" alt="Caso 06: el globo rodea en U un giro ciclónico 3D entre A y B">
+  <img src="docs/img/cover.gif" width="100%" alt="A balloon climbs, rides a cyclonic gyre from A to B and descends, while its altitude and pump energy are plotted">
 </p>
-<p align="center"><sub>Caso 06: viento 3D con un giro ciclónico. El globo sube y baja para rodearlo en U (1,93 h) en lugar de cruzarlo (5,87 h sin giro).</sub></p>
+<p align="center"><sub>Case 06: the balloon climbs into a gyre, lets it carry it from A to B and descends. 1.93 h, against 5.87 h without the gyre.</sub></p>
 
-> [!IMPORTANT]
-> **Qué modela y qué no.** La atmósfera es la **ISA estándar de 0 a 47 km** y los vientos son **sintéticos**: capas con cizalladura y un giro gaussiano definidos en los ficheros de `cases/`. **No se usan datos reales de viento ni de capas atmosféricas** (reanálisis, radiosondeos…). Los resultados son de optimización sobre escenarios de prueba, sin validación contra vuelos reales.
+A superpressure balloon has no horizontal propulsion. Its only control is a pump that makes it climb or sink. Since the wind blows in a different direction at each altitude, **choosing the altitude is choosing the heading**. OptiBalloonC finds the altitude profile that goes from A to B in minimum time, with minimum pump energy, or any trade-off between them.
 
-## Cómo funciona
+> [!NOTE]
+> **Origin of the code.** OptiBalloonC is an extension of OptiFlightC, a private aircraft trajectory optimiser, and reuses components of its optimal-control layer. If you use this software, please credit OptiFlightC too.
 
-- El globo no tiene propulsión horizontal: su único mando es la velocidad vertical, que consigue bombeando aire al *ballonet*.
-- Como el viento cambia de dirección con la altitud, **elegir la altitud equivale a elegir el rumbo**.
-- Colocación directa trapezoidal, diferenciación automática con **CppAD** (cintas con drivers dispersos coloreados), **Hessiana exacta del Lagrangiano** e **IPOPT** + MUMPS.
-- Objetivo ponderado **tiempo ↔ energía** (α), zonas prohibidas (**NFZ**) 3D y *initial guess* que resuelve la combinatoria de capas antes de optimizar.
+## Highlights
 
-Usa una capa `ocp/` genérica (variables, bloques de restricciones, Hessiana exacta), IPOPT como solver y un sistema de verificación de derivadas, reutilizables para otros problemas de control óptimo.
+- **Six scenarios solved,** from two wind layers to a maze of four no-fly zones and a 3-D gyre.
+- **Exact derivatives:** sparse Jacobian and exact Hessian of the Lagrangian with CppAD, both checked against finite differences.
+- **Fast:** 5 to 33 IPOPT iterations in every scenario but the maze.
+- **23 tests** covering models, derivatives and complete scenarios.
 
-## Galería
+## Gallery
 
-| | |
-|---|---|
-| <img src="docs/img/01_wind_shear_basic.png" alt="Caso 01"> **01** · combinar la capa Este (18 km) con la Norte (21 km) | <img src="docs/img/02_pareto_time_energy.png" alt="Caso 02"> **02** · frente de Pareto tiempo ↔ energía |
-| <img src="docs/img/03_nfz_avoidance_3d.png" alt="Caso 03"> **03** · rodear una NFZ invirtiendo el orden de las capas | <img src="docs/img/04_climb_and_descend.png" alt="Caso 04"> **04** · subir a la capa rápida y volver a bajar |
-| <img src="docs/img/05_nfz_maze_ascent.png" alt="Caso 05"> **05** · laberinto de 4 NFZ en un ascenso de 16,5 a 22,5 km | <img src="docs/img/06_vortex_gyre_3d.png" alt="Caso 06"> **06** · viento 3D: giro ciclónico entre A y B |
+| Combine two wind layers | Time against energy |
+|:---:|:---:|
+| <img src="docs/img/01_wind_shear_basic.png" alt="Case 01: ride the eastward layer, then the northward one"> | <img src="docs/img/02_pareto_time_energy.png" alt="Case 02: Pareto front between flight time and pump energy"> |
+| **A maze of no-fly zones** | **A cyclonic gyre** |
+| <img src="docs/img/05_nfz_maze_ascent.png" alt="Case 05: ascent through a maze of four no-fly zones"> | <img src="docs/img/06_vortex_gyre_3d.png" alt="Case 06: 3-D wind field with a gyre between A and B"> |
 
-Todas las figuras se generan con `viz/plot_balloon_3d.py` a partir de los resultados reales de `./build/optiballoon` (la versión interactiva con plotly escribe `trajectory_3d.html`).
+Also: [avoid a no-fly zone by swapping the order of the layers](docs/img/03_nfz_avoidance_3d.png) · [climb to the fast layer and come back down](docs/img/04_climb_and_descend.png)
 
-## Resultados
+## Results
 
-Medidos el 19 dic 2026 con `Release`, IPOPT 3.11.9, Linux (WSL2), N por defecto de cada caso.
+| Scenario | IPOPT iterations | Flight time | Pump energy |
+|---|---:|---:|---:|
+| 01 Wind shear | 28 | 1.81 h | 4.72 MJ |
+| 02 Pareto front, α = 0 / 0.5 / 1 | 12 / 10 / 5 | 1.63 / 1.89 / 3.34 h | 6.45 / 3.41 / 1.08 MJ |
+| 03 No-fly zone | 29 | 1.99 h | 8.99 MJ |
+| 04 Climb and descend | 13 | 1.76 h | 11.22 MJ |
+| 05 Maze | 195–1584 | ≈ 4.7 h | ≈ 17.0 MJ |
+| 06 Gyre | 33 | 1.93 h | 11.74 MJ |
 
-| Escenario | Estado | Iter. | $t_f$ | $E_f$ |
-|---|---|---|---|---|
-| `01_wind_shear_basic` | Solve_Succeeded | 28 | 1,81 h | 4719 kJ |
-| `02_pareto_time_energy` (α = 0 / 0,5 / 1) | Solve_Succeeded | 12 / 10 / 5 | 1,63 / 1,89 / 3,34 h | 6445 / 3406 / 1083 kJ |
-| `03_nfz_avoidance_3d` | Solve_Succeeded | 29 | 1,99 h | 8987 kJ |
-| `04_climb_and_descend` (α = 0) | Solve_Succeeded | 13 | 1,76 h | 11 221 kJ |
-| `05_nfz_maze_ascent` | Solve_Succeeded | 195–1584 (*) | ≈ 4,7 h | ≈ 17 030 kJ |
-| `06_vortex_gyre_3d` (3D wind) | Solve_Succeeded | 33 | 1,93 h (vs 5,87 h sin giro) | 11 739 kJ |
+Every case ends in `Solve_Succeeded` (IPOPT 3.11.9, Release build). α = 0 is minimum time and α = 1 minimum energy. The maze always reaches practically the same optimum, but its iteration count varies between runs, which is still an open point.
 
-(*) El caso 05 llega siempre a un óptimo prácticamente igual (≈ 4,7 h, ≈ 17 030 kJ), pero el número de iteraciones **varía entre ejecuciones** (195 a 1584 en las pruebas de esta revisión). Es un punto abierto, ver issues.
-
-Con la Hessiana exacta, el número de iteraciones apenas depende de N: en el caso 01, N = 40 → 320 da 21–31 iteraciones. L-BFGS necesita entre 4 y 5 veces más.
-
-## Instalación
-
-Requisitos: compilador C++17, CMake ≥ 3.14, pkg-config, **IPOPT**, **qhull** (`qhull_r`) y **CppAD**. Python 3 con `numpy`, `plotly` y `matplotlib` para el visualizador.
+## Quick start
 
 ```bash
 # Ubuntu / WSL
-sudo apt install build-essential cmake pkg-config coinor-libipopt-dev libqhull-dev cppad
+sudo apt install build-essential cmake pkg-config coinor-libipopt-dev liblapack-dev libblas-dev libqhull-dev cppad
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+
+./build/tests
+./build/optiballoon --input_path cases/06_vortex_gyre_3d.json --output_dir results/case06
+
+python3 -m venv .venv && .venv/bin/pip install -r viz/requirements.txt
+.venv/bin/python viz/plot_balloon_3d.py results/case06 --show    # interactive 3-D view
 ```
 
-Más detalle en [docs/9.build_and_cli_reference.md](docs/9.build_and_cli_reference.md).
+If your distribution does not package CppAD, build it from [coin-or/CppAD](https://github.com/coin-or/CppAD). To write your own case, start from [`cases/mi_caso.json`](cases/mi_caso.json).
 
-## Uso
+## How it works
 
-```bash
-./build/tests                                                       # 23 tests: modelos, derivadas y escenarios
-./build/optiballoon --input_path cases/01_wind_shear_basic.json --output_dir results/case01
-python3 -m venv .venv && .venv/bin/pip install -q -r viz/requirements.txt
-.venv/bin/python viz/plot_balloon_3d.py results/case01 --show       # HTML interactivo
-.venv/bin/python viz/plot_balloon_3d.py results/case01 --backend matplotlib   # PNG
-bash scripts/run_pareto.sh                                          # barrido de Pareto α = 0 … 1
-```
+1. **Model.** Position, altitude and energy as states; vertical speed as the only control; ISA atmosphere from 0 to 47 km.
+2. **Initial guess.** A search over wind layers settles the combinatorial part: which layers to ride, and in what order.
+3. **Transcription.** Trapezoidal direct collocation, with 3-D no-fly zones as constraints.
+4. **Solution.** IPOPT with exact first and second derivatives. The iteration count barely depends on the number of nodes.
 
-Cada ejecución escribe `trajectory.json` y `trajectory.csv`. Para definir tu propio caso, parte de `cases/mi_caso.json` y consulta [docs/1.input_output.md](docs/1.input_output.md).
+## Limitations
 
-## Validación
+- **Synthetic winds only.** No reanalysis or radiosonde data.
+- **Not validated against real flights.** The results are optimisations over test scenarios.
 
-- **23 tests** (`./build/tests`): modelos, derivadas y escenarios.
-- **Derivadas verificadas**: `checkJacobian` y `LagrangianHessian::check` comparan el Jacobiano y la Hessiana de CppAD con diferencias finitas ([docs/6.verification_system.md](docs/6.verification_system.md)).
-- **Qué no está validado**: no hay comparación con vuelos reales ni con datos meteorológicos reales.
+## Documentation
 
-## Documentación
-
-| Documento | Contenido |
-|---|---|
-| **[docs/MASTER_GUIDE.md](docs/MASTER_GUIDE.md)** | Manual maestro: mapa del repositorio, recorrido de `main()` a IPOPT, recetas y diagnóstico. |
-| [docs/0.examples.md](docs/0.examples.md) | Los 6 escenarios con comandos, métricas e interpretación física. |
-| [docs/1.input_output.md](docs/1.input_output.md) | Esquema de `input.json`, `data/*.json`, `trajectory.json` y `.csv`. |
-| [docs/2.use_cases.md](docs/2.use_cases.md) | Formulación matemática del problema de control óptimo. |
-| [docs/3.initial_guess.md](docs/3.initial_guess.md) | *Initial guess* por búsqueda de capas. |
-| [docs/4.settings.md](docs/4.settings.md) | Referencia de `cases/settings.json`. |
-| [docs/5.physics_and_atmosphere.md](docs/5.physics_and_atmosphere.md) | Física del globo, ISA de 0 a 47 km y viento $C^\infty$. |
-| [docs/6.verification_system.md](docs/6.verification_system.md) | Verificación de derivadas y batería de tests. |
-| [docs/7.guidelines.md](docs/7.guidelines.md) · [docs/8.optimizer_pipeline.md](docs/8.optimizer_pipeline.md) · [docs/9.build_and_cli_reference.md](docs/9.build_and_cli_reference.md) | Convenciones, pipeline y referencia de CLI. |
-| [docs/PLAN_MAESTRO.md](docs/PLAN_MAESTRO.md) · [docs/CLAUDE_MASTER_PROMPT.md](docs/CLAUDE_MASTER_PROMPT.md) | Plan de arquitectura y especificación con la que se construyó el repositorio. |
-
-## Estructura
+The detailed docs are in Spanish: [examples](docs/0.examples.md) · [input and output](docs/1.input_output.md) · [formulation](docs/2.use_cases.md) · [initial guess](docs/3.initial_guess.md) · [settings](docs/4.settings.md) · [physics](docs/5.physics_and_atmosphere.md) · [verification](docs/6.verification_system.md) · [master guide](docs/MASTER_GUIDE.md) · [architecture plan](docs/PLAN_MAESTRO.md)
 
 ```
-cases/      escenarios + settings.json        src/        main, caso de uso, solver, ocp, modelos, io
-data/       modelo del globo                  include/    cabeceras (balloon/…)
-tests/      modelos · derivadas · escenarios  viz/        visualizador 3D (plotly / matplotlib)
-scripts/    barrido de Pareto                 docs/       documentación y figuras (docs/img)
+cases/   scenarios and settings      src/, include/   solver, models, optimal-control layer
+data/    balloon model               tests/           models, derivatives, scenarios
+viz/     plots and animation         docs/            documentation and figures
 ```
 
-## Proyectos relacionados
+## Citation and license
 
-- **[uavtraj-opt](https://github.com/pablourioste/uavtraj-opt)**: planificación óptima de trayectorias 3D de un UAV de ala fija (tiempo/combustible mínimos, arranque en caliente con Hybrid A\*, colocación directa e IPOPT). Comparte con OptiBalloonC el mismo núcleo de control óptimo.
+Cite with [CITATION.cff](CITATION.cff). Code under the [MIT license](LICENSE).
 
-## Agradecimientos
+---
 
-OptiBalloonC es una extensión/particularización de OptiFlightC (repositorio privado). Si usas este software, cita también OptiFlightC.
-
-## Licencia
-
-[MIT](LICENSE) © 2026 Pablo Urioste.
-
-## Cita
-
-Ver también [CITATION.cff](CITATION.cff) (el botón «Cite this repository» de GitHub lo usa).
-
-```bibtex
-@software{urioste_optiballoonc_2026,
-  author = {Urioste, Pablo},
-  title  = {OptiBalloonC: optimizador de trayectorias de globos estratosf{\'e}ricos},
-  year   = {2026},
-  url    = {https://github.com/pablourioste/OptiBalloonC}
-}
-```
+<sub>**Pablo Urioste** · Aerospace engineering, UPC-ESEIAAT · [GitHub](https://github.com/pablourioste) · [LinkedIn](https://www.linkedin.com/in/pablo-urioste-alarc%C3%B3n-239804235)<br>More projects: [uavtraj-opt](https://github.com/pablourioste/uavtraj-opt) · [NavierStokesSolver](https://github.com/pablourioste/NavierStokesSolver) · [SpaceAnalogs](https://github.com/pablourioste/SpaceAnalogs) · [atc-advisor](https://github.com/pablourioste/atc-advisor) · [Cubli](https://github.com/NiccoloTonetto/Cubli-Space-challenge-2026)</sub>
