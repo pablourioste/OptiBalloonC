@@ -29,8 +29,8 @@ walls = [  # (north0, north1, east0, east1, alt0, alt1)  km, km, m
 ]
 case = {
     "case_name": "05_nfz_maze_ascent",
-    "description": "Laberinto ascendente: escalera de vientos Este/Norte/Este/Norte (16-23 km) y 4 NFZ "
-                   "prismaticas que obligan a cambiar de capa antes de tiempo. Sale a 16.5 km y llega a 22.5 km.",
+    "description": "Ascending maze: a staircase of East/North/East/North winds (16-23 km) and 4 prismatic NFZs that force "
+                   "the balloon to change layer early. It starts at 16.5 km and arrives at 22.5 km.",
     "model_name": "loon_superpressure",
     "N": 120,
     "control_time_fuel": 0.0,

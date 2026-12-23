@@ -1,6 +1,6 @@
 {
   "case_name": "04_climb_and_descend",
-  "description": "Caso didactico: B esta 60 km al Este. A 17 km el viento al Este es debil (3 m/s); a 20.5-21.5 km hay una capa rapida (25 m/s). Altitud final = inicial (17 km): con alpha=0 conviene SUBIR a la capa rapida, cruzar y BAJAR; con alpha=1 compensa quedarse abajo porque subir y bajar cuesta mucha energia de bomba.",
+  "description": "B is 60 km to the east. At 17 km the eastward wind is weak (3 m/s); at 20.5-21.5 km there is a fast layer (25 m/s). Final altitude = initial altitude (17 km). With alpha=0 the balloon should climb to the fast layer, cross and descend; with alpha=1 it pays to stay low, because climbing and descending costs a lot of pump energy.",
   "model_name": "loon_superpressure",
   "N": 80,
   "control_time_fuel": 0.0,

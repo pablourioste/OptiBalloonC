@@ -1,6 +1,6 @@
 {
   "case_name": "06_vortex_gyre_3d",
-  "description": "Viento 3-D: fondo debil del Este (2-4 m/s, 1-D) + un giro ciclonico (antihorario) de R=30 km y V=25 m/s a 21 km centrado entre A y B. En su flanco SUR el viento sopla al Este a ~20 m/s: la ruta rapida no es la recta, sino subir al giro, rodear su flanco sur (arco en U) y bajar en B. Compara con --no_wind_features (solo el fondo 1-D).",
+  "description": "3-D wind: weak eastward background (2-4 m/s, 1-D) plus a cyclonic (counter-clockwise) gyre of R=30 km and V=25 m/s at 21 km, centred between A and B. On its SOUTH side the wind blows east at ~20 m/s: the fast route is not the straight line but a climb into the gyre, a U-shaped arc around its south side and a descent to B. Compare with --no_wind_features (1-D background only).",
   "model_name": "loon_superpressure",
   "N": 120,
   "control_time_fuel": 0.0,

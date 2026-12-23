@@ -118,7 +118,7 @@ OptiBalloonC/
 ├── viz/
 │   ├── plot_balloon_3d.py          # visualizador 3D (plotly → HTML; matplotlib → PNG de respaldo)
 │   └── requirements.txt
-└── docs/                           # esta documentación (MASTER_GUIDE + 0..9 + PLAN_MAESTRO)
+└── docs/                           # esta documentación (MASTER_GUIDE + 0..9)
 ```
 
 ### 2.2 Las cuatro capas del código
@@ -377,7 +377,7 @@ Copia `cases/01_wind_shear_basic.json` y edita solo estas claves (referencia com
 
 ```jsonc
 {
-  "case_name": "mi_caso",
+  "case_name": "my_case",
   "model_name": "loon_superpressure",          // data/<model_name>.json
   "N": 80,
   "control_time_fuel": 0.0,                    // α: 0 = mínimo tiempo, 1 = mínima energía
@@ -405,8 +405,8 @@ Reglas prácticas:
 Ejecuta y visualiza:
 
 ```bash
-./build/optiballoon --input_path cases/mi_caso.json --output_dir results/mi_caso
-.venv/bin/python viz/plot_balloon_3d.py results/mi_caso --show
+./build/optiballoon --input_path cases/my_case.json --output_dir results/my_case
+.venv/bin/python viz/plot_balloon_3d.py results/my_case --show
 ```
 
 ### 5.2 Cinco experimentos para la charla
@@ -522,4 +522,3 @@ Con la tabla de §3.4 se ve que las iteraciones con Hessiana exacta son casi con
 | [7.guidelines.md](7.guidelines.md) | Convenciones, functores *CppAD-safe*, escalado. |
 | [8.optimizer_pipeline.md](8.optimizer_pipeline.md) | Diagrama del pipeline completo. |
 | [9.build_and_cli_reference.md](9.build_and_cli_reference.md) | Dependencias, compilación, CLI, variables de entorno, visualizador. |
-| [PLAN_MAESTRO.md](PLAN_MAESTRO.md) | Plan de arquitectura y reciclaje original. |

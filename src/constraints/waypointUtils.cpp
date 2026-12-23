@@ -195,19 +195,19 @@ void evalGradIntermediates(const OB::Intermediate& wp,
         double dC_dx_interp = weight * 2.0 * ex / scale_pos;
         double dC_dy_interp = weight * 2.0 * ey / scale_pos;
 
-        // 1) Acumulación dimensional pura en los nodos de la trayectoria
+        // 1) Accumulate the dimensional gradient at the trajectory nodes
         grad_x[k1] += dC_dx_interp * (1.0 - lambda);
         grad_x[k2] += dC_dx_interp * lambda;
 
         grad_y[k1] += dC_dy_interp * (1.0 - lambda);
         grad_y[k2] += dC_dy_interp * lambda;
 
-        // 2) Gradiente con respecto a la variable s_i (Adimensionalizado con scale_pos)
+        // 2) Gradient with respect to s_i (made dimensionless with scale_pos)
         double dx_interp_ds = ((x2 - x1)) * (N - 1);
         double dy_interp_ds = ((y2 - y1) ) * (N - 1);
         double dC_ds = (dC_dx_interp * dx_interp_ds) + (dC_dy_interp * dy_interp_ds);
 
-        // Componente Z (si aplica)
+        // Z component (if any)
         if (coord.z.has_value()) {
             double z1 = z_ned[k1], z2 = z_ned[k2];
             double z_interp = (1.0 - lambda) * z1 + lambda * z2;
@@ -218,7 +218,7 @@ void evalGradIntermediates(const OB::Intermediate& wp,
             grad_z[k1] += dC_dz_interp * (1.0 - lambda);
             grad_z[k2] += dC_dz_interp * lambda;
 
-            // Adimensionalizado también aquí para Z
+            // Dimensionless here too, for Z
             double dz_interp_ds = ((z2 - z1)) * (N - 1);
             dC_ds += dC_dz_interp * dz_interp_ds;
         }

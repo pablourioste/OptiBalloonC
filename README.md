@@ -62,7 +62,7 @@ python3 -m venv .venv && .venv/bin/pip install -r viz/requirements.txt
 .venv/bin/python viz/plot_balloon_3d.py results/case06 --show    # interactive 3-D view
 ```
 
-If your distribution does not package CppAD, build it from [coin-or/CppAD](https://github.com/coin-or/CppAD). To write your own case, start from [`cases/mi_caso.json`](cases/mi_caso.json).
+If your distribution does not package CppAD, build it from [coin-or/CppAD](https://github.com/coin-or/CppAD). To write your own case, start from [`cases/my_case.json`](cases/my_case.json).
 
 ## How it works
 
@@ -78,7 +78,7 @@ If your distribution does not package CppAD, build it from [coin-or/CppAD](https
 
 ## Documentation
 
-The detailed docs are in Spanish: [examples](docs/0.examples.md) · [input and output](docs/1.input_output.md) · [formulation](docs/2.use_cases.md) · [initial guess](docs/3.initial_guess.md) · [settings](docs/4.settings.md) · [physics](docs/5.physics_and_atmosphere.md) · [verification](docs/6.verification_system.md) · [master guide](docs/MASTER_GUIDE.md) · [architecture plan](docs/PLAN_MAESTRO.md)
+The detailed docs are in Spanish: [examples](docs/0.examples.md) · [input and output](docs/1.input_output.md) · [formulation](docs/2.use_cases.md) · [initial guess](docs/3.initial_guess.md) · [settings](docs/4.settings.md) · [physics](docs/5.physics_and_atmosphere.md) · [verification](docs/6.verification_system.md) · [master guide](docs/MASTER_GUIDE.md)
 
 ```
 cases/   scenarios and settings      src/, include/   solver, models, optimal-control layer
