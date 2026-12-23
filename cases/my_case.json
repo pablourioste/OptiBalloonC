@@ -2,7 +2,7 @@
   "case_name": "my_case",
   "description": "Starting point for your own case, based on case 01. Change the name, the boundaries, the wind profile and the zones.",
   "model_name": "loon_superpressure",
-  "N": 10000,
+  "N": 80,
   "control_time_fuel": 0.0,
   "beta_control": 0.5,
   "beta_state": 0.0,
