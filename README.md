@@ -16,7 +16,7 @@
 A superpressure balloon has no horizontal propulsion. Its only control is a pump that makes it climb or sink. Since the wind blows in a different direction at each altitude, **choosing the altitude is choosing the heading**. OptiBalloonC finds the altitude profile that goes from A to B in minimum time, with minimum pump energy, or any trade-off between them.
 
 > [!NOTE]
-> **Origin of the code.** OptiBalloonC is an extension of OptiFlightC, a private aircraft trajectory optimiser, and reuses components of its optimal-control layer. If you use this software, please credit OptiFlightC too.
+> **Foundation.** OptiBalloonC builds on the structure of the dynamics, the optimiser and the exact Hessian of OptiFlightC, a private aircraft trajectory optimiser I worked on for my Bachelor's thesis, and applies it to a different vehicle and a different problem. If you use this software, please credit OptiFlightC too.
 
 ## Highlights
 
